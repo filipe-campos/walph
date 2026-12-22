@@ -1,7 +1,7 @@
 {
   "name": "walph",
   "productName": "Walph",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "A desktop IDE with Claude Code built in, made with Electron and React",
   "license": "MIT",
   "author": {
