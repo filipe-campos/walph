@@ -43,6 +43,11 @@ export function relativeTo(root: string, path: string): string {
   return path.slice(root.endsWith(sepOf(root)) ? root.length : root.length + 1)
 }
 
+/** Path as copied to the clipboard: relative to the root (the root itself is "."), or as is without a root. */
+export function relativeClipboardPath(root: string | null, path: string): string {
+  return root ? relativeTo(root, path) || '.' : path
+}
+
 /** Replaces the `from` prefix with `to` (used when renaming folders with open files). */
 export function replacePrefix(path: string, from: string, to: string): string {
   return path === from ? to : to + path.slice(from.length)

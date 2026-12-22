@@ -72,7 +72,15 @@ export interface ImageTab {
   path: string
 }
 
-export type Tab = FileTab | DiffTab | MarkdownPreviewTab | ImageTab
+/** Commit graph of every branch (single instance, no file behind it; not saved in the session). */
+export interface GitGraphTab {
+  id: string
+  kind: 'gitGraph'
+  /** Lets code that reads `tab.path` on any tab compile; the graph has no file. */
+  path?: undefined
+}
+
+export type Tab = FileTab | DiffTab | MarkdownPreviewTab | ImageTab | GitGraphTab
 
 export interface Reveal {
   tabId: string

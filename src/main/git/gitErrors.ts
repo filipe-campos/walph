@@ -2,7 +2,7 @@ import { t } from '@shared/i18n'
 import { UserError } from '../errors'
 
 /** Operation in progress, for messages that depend on the context. */
-export type GitErrorContext = 'stashPop' | 'stashApply' | 'pull' | 'push' | 'clone'
+export type GitErrorContext = 'stashPop' | 'stashApply' | 'pull' | 'push' | 'clone' | 'cherryPick' | 'revert'
 
 const AUTH_PATTERNS = [
   /authentication failed/i,
@@ -25,6 +25,12 @@ const NETWORK_PATTERNS = [
   /unable to access '?https?:/i,
   /could not read from remote repository/i
 ]
+
+const WOULD_OVERWRITE =
+  /would be overwritten by (checkout|merge|cherry-pick|revert)|please commit your changes or stash them|your local changes to the following files|untracked working tree files would be overwritten/i
+
+// Line-start markers only: a file name or commit subject can contain "conflict".
+const LOCAL_APPLY_CONFLICT = /^(CONFLICT \(|error: could not (apply|revert) )/m
 
 /**
  * Failure of a git command. `stderr` is the raw output (the `message` is already the classified and translated
@@ -61,7 +67,12 @@ export function classifyGitError(raw: string, context?: GitErrorContext): string
   const m = t().git.errors
 
   if (context === 'clone') return classifyCloneError(text)
-  if (AUTH_PATTERNS.some(has)) return m.auth
+  const local = context === 'cherryPick' || context === 'revert'
+  if (local) {
+    if (has(WOULD_OVERWRITE)) return m.wouldOverwrite
+    if (has(LOCAL_APPLY_CONFLICT)) return context === 'cherryPick' ? m.cherryPickConflict : m.revertConflict
+  }
+  if (!local && AUTH_PATTERNS.some(has)) return m.auth
   if (has(/conflict|automatic merge failed/i) && (context === 'stashPop' || context === 'stashApply')) {
     return context === 'stashPop' ? m.stashPopConflict : m.stashApplyConflict
   }
@@ -70,14 +81,7 @@ export function classifyGitError(raw: string, context?: GitErrorContext): string
     return m.stashNotFound
   }
   if (has(/you do not have the initial commit yet/i)) return m.noInitialCommit
-  if (
-    has(/would be overwritten by (checkout|merge)/i) ||
-    has(/please commit your changes or stash them/i) ||
-    has(/your local changes to the following files/i) ||
-    has(/untracked working tree files would be overwritten/i)
-  ) {
-    return m.wouldOverwrite
-  }
+  if (has(WOULD_OVERWRITE)) return m.wouldOverwrite
   if (has(/not possible to fast-forward|divergent branches/i)) {
     return m.diverged
   }
@@ -91,7 +95,7 @@ export function classifyGitError(raw: string, context?: GitErrorContext): string
   if (has(/no such remote|does not appear to be a git repository|no configured push destination/i)) {
     return m.invalidRemote
   }
-  if (NETWORK_PATTERNS.some(has)) return m.network
+  if (!local && NETWORK_PATTERNS.some(has)) return m.network
   if (has(/already exists/i) && has(/branch/i)) return m.branchExists
   if (has(/not a valid branch name|not a valid ref/i)) return m.invalidBranchName
   if (has(/nothing (added )?to commit|no changes added to commit/i)) return m.nothingToCommit

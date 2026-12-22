@@ -13,6 +13,7 @@
 @import './styles/workbench.css';
 @import './styles/editor.css';
 @import './styles/git-editor.css';
+@import './styles/git-graph.css';
 @import './styles/welcome.css';
 @import './styles/panel.css';
 @import './styles/statusbar.css';

@@ -160,15 +160,6 @@ export function showHistory(): void {
   toggleHistory(true)
 }
 
-/** Click on the status bar's last commit: opens Git and expands that commit in the history. */
-export function showCommitInHistory(hash: string): void {
-  if (!requireRepo()) return
-  showView('git')
-  requestOnce('historyReveal', { hash })
-  requestOnce('historyScroll')
-  toggleHistory(true)
-}
-
 /** A commit's files belong to the open folder: switching folders clears the cache. */
 export function startGitHistoryReactions(): () => void {
   const scope = createReactionScope()

@@ -5,6 +5,7 @@ import { selectActiveConversation, selectConversation } from './lib/claudeSelect
 import { liveClaudeApi, liveId, type LiveConversationId } from './lib/claudeIds'
 import type { ClaudeConversation } from './lib/claudeConversation'
 import { t } from '@shared/i18n'
+import { moveItem } from './lib/tabOrder'
 
 export const bridge = liveClaudeApi(() => window.api.claude)
 
@@ -44,4 +45,13 @@ export function optimisticPatch(
 ): () => void {
   updateConversation(id, apply)
   return () => updateConversation(id, (c) => (stillOurs(c) ? { ...c, ...revert } : c))
+}
+
+/** Moves a conversation tab to index `to`; the session saver persists the new order. */
+export function moveConversation(id: string, to: number): void {
+  set((s) => {
+    const from = s.claude.conversations.findIndex((c) => c.id === id)
+    if (from < 0 || from === to) return s
+    return { claude: { ...s.claude, conversations: moveItem(s.claude.conversations, from, to) } }
+  })
 }

@@ -55,7 +55,7 @@ export function buildBranchList(text: string, branches: GitBranch[] | null): Qui
   return { items: query ? [...items, create] : [create, ...items], message: m.noBranches }
 }
 
-export function buildCreateBranchList(text: string, current: string | null): QuickList {
+export function buildCreateBranchList(text: string, current: string | null, start?: string): QuickList {
   const name = text.trim()
   const m = t().quickInput.git
   if (!name) return { items: [], message: m.typeBranchName }
@@ -65,8 +65,8 @@ export function buildCreateBranchList(text: string, current: string | null): Qui
         key: 'create',
         icon: 'codicon-git-branch',
         label: m.createBranch(name),
-        tag: current ? m.fromBranch(current) : undefined,
-        run: () => void createBranch(name)
+        tag: start ? m.fromCommit(start.slice(0, 7)) : current ? m.fromBranch(current) : undefined,
+        run: () => void createBranch(name, start)
       }
     ]
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseLog } from './parseLog'
+import { GRAPH_LOG_FORMAT, parseGraphLog, parseLog, parseRefs } from './parseLog'
 
 const US = '\x1f'
 const record = (...fields: string[]): string => fields.join(US)
@@ -96,5 +96,60 @@ describe('parseLog: extra cases', () => {
     const c = parseLog(record(H1, 'aaaaaaa', '田中 太郎', 'a@x', '1', '', 'fix: 🐛 fixes'))[0]
     expect(c.author).toBe('田中 太郎')
     expect(c.subject).toBe('fix: 🐛 fixes')
+  })
+})
+
+describe('parseRefs', () => {
+  it('HEAD on a branch is a head label plus the branch', () => {
+    expect(parseRefs('HEAD -> refs/heads/main, refs/remotes/origin/main, tag: refs/tags/v1.0')).toEqual([
+      { kind: 'head', name: 'HEAD' },
+      { kind: 'branch', name: 'main' },
+      { kind: 'remote', name: 'origin/main' },
+      { kind: 'tag', name: 'v1.0' }
+    ])
+  })
+
+  it('a detached HEAD comes alone', () => {
+    expect(parseRefs('HEAD, refs/heads/feat/x')).toEqual([
+      { kind: 'head', name: 'HEAD' },
+      { kind: 'branch', name: 'feat/x' }
+    ])
+  })
+
+  it('skips the remote HEAD alias, keeps remotes with slashes and ignores unknown refs', () => {
+    expect(parseRefs('refs/remotes/origin/HEAD, refs/remotes/my/remote/feat, refs/stash, refs/notes/x')).toEqual([
+      { kind: 'remote', name: 'my/remote/feat' }
+    ])
+  })
+
+  it('empty decoration has no refs', () => {
+    expect(parseRefs('')).toEqual([])
+  })
+})
+
+describe('parseGraphLog', () => {
+  it('reads the refs field and keeps the subject last', () => {
+    const out =
+      [
+        record(H1, 'aaaaaaa', 'Ana', 'a@x', '2', `${H2} ${H3}`, 'HEAD -> refs/heads/main', `merge${US}x`),
+        record(H2, 'bbbbbbb', 'Bia', 'b@x', '1', '', '', 'root')
+      ].join('\0') + '\0'
+    const [merge, root] = parseGraphLog(out)
+    expect(merge.refs).toEqual([
+      { kind: 'head', name: 'HEAD' },
+      { kind: 'branch', name: 'main' }
+    ])
+    expect(merge.parents).toEqual([H2, H3])
+    expect(merge.subject).toBe(`merge${US}x`)
+    expect(root.refs).toEqual([])
+  })
+
+  it('ignores records without the refs field', () => {
+    expect(parseGraphLog(record(H1, 'aaaaaaa', 'Ana', 'a@x', '1', '', 'old format'))).toEqual([])
+    expect(parseGraphLog('')).toEqual([])
+  })
+
+  it('format has the refs before the subject', () => {
+    expect(GRAPH_LOG_FORMAT.split('%x1f').slice(-2)).toEqual(['%D', '%s'])
   })
 })

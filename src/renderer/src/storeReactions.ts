@@ -7,6 +7,8 @@ import { startTabReactions } from './tabActions'
 import { startDiskSyncReactions } from './diskSync'
 import { startSaveReactions } from './saveActions'
 import { startGitReactions } from './gitActions'
+import { startGitBlameReactions } from './gitBlameActions'
+import { startGitGraphReactions } from './gitGraphActions'
 import { startGitHunkReactions } from './gitHunkActions'
 import { startGitMergeReactions } from './gitMergeActions'
 import { startSearchReactions } from './searchActions'
@@ -29,6 +31,8 @@ export function startStoreReactions(): () => void {
   scope.add(startTabReactions())
   scope.add(startDiskSyncReactions())
   scope.add(startGitReactions())
+  scope.add(startGitBlameReactions())
+  scope.add(startGitGraphReactions())
   scope.add(startGitHunkReactions())
   scope.add(startGitMergeReactions())
   scope.add(startLspReactions())

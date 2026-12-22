@@ -42,8 +42,23 @@ export interface BlameHost {
 
 let host: BlameHost = { commitMessage: () => Promise.resolve(null), showCommit: () => {} }
 
+const messages = new Map<string, Promise<string | null>>()
+
 export function bindBlameHost(next: BlameHost): void {
   host = next
+  messages.clear()
+}
+
+/** Commit messages never change for a hash, so one lookup per hash; failures are retried. */
+function fullMessage(hash: string): Promise<string | null> {
+  const cached = messages.get(hash)
+  if (cached) return cached
+  const pending = host.commitMessage(hash).catch(() => null)
+  messages.set(hash, pending)
+  void pending.then((value) => {
+    if (value === null && messages.get(hash) === pending) messages.delete(hash)
+  })
+  return pending
 }
 
 /** Blame result and the lines of the text that was annotated; `null` clears it. */
@@ -117,13 +132,22 @@ const blameField = StateField.define<BlameState>({
   }
 })
 
+function isStale(state: EditorState): boolean {
+  const { input, fresh } = state.field(blameField)
+  return !!input && !fresh
+}
+
 const scheduler = ViewPlugin.fromClass(
   class {
     timer: ReturnType<typeof setTimeout> | null = null
-    constructor(readonly view: EditorView) {}
+    constructor(readonly view: EditorView) {
+      // A tab shown again after edits made while hidden is born with stale marks.
+      if (isStale(view.state)) this.schedule()
+    }
     update(update: ViewUpdate): void {
-      const { input, fresh } = update.state.field(blameField)
-      if (!input || fresh || !update.docChanged) return
+      if (update.docChanged && isStale(update.state)) this.schedule()
+    }
+    schedule(): void {
       if (this.timer) clearTimeout(this.timer)
       this.timer = setTimeout(() => {
         this.timer = null
@@ -176,27 +200,40 @@ const openHover = StateEffect.define<{ pos: number; commit: GitBlameCommit } | n
 class InlineBlame extends WidgetType {
   constructor(
     readonly text: string,
-    readonly commit: GitBlameCommit | null,
-    readonly pos: number
+    readonly hash: string | null
   ) {
     super()
   }
   override eq(other: InlineBlame): boolean {
-    return other.text === this.text && other.pos === this.pos && other.commit?.hash === this.commit?.hash
+    return other.text === this.text && other.hash === this.hash
   }
   toDOM(view: EditorView): HTMLElement {
     const span = document.createElement('span')
     span.className = 'cm-blame-inline'
     span.textContent = this.text
-    const commit = this.commit
-    if (commit) {
-      span.addEventListener('mouseenter', () => hoverTimers.open(view, () => openHover.of({ pos: this.pos, commit })))
+    // Clicking the annotation behaves like clicking the empty space after the line: caret at its end, focus kept.
+    span.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return
+      e.preventDefault()
+      e.stopPropagation()
+      const pos = view.posAtDOM(span)
+      view.dispatch({ selection: { anchor: view.state.doc.lineAt(pos).to }, scrollIntoView: true })
+      view.focus()
+    })
+    if (this.hash) {
+      // Read at hover time: the DOM is reused across edits while the widget keeps being equal.
+      span.addEventListener('mouseenter', () => {
+        if (!span.isConnected) return
+        const pos = view.posAtDOM(span)
+        const commit = blameAtLine(view.state, view.state.doc.lineAt(pos).number)
+        if (commit && commit !== 'uncommitted') hoverTimers.open(view, () => openHover.of({ pos, commit }))
+      })
       span.addEventListener('mouseleave', () => hoverTimers.close(view))
     }
     return span
   }
   override ignoreEvent(): boolean {
-    return true
+    return false
   }
 }
 
@@ -233,11 +270,13 @@ function inlineText(blame: LineBlame): string | null {
 }
 
 function inlineDecorations(state: EditorState): DecorationSet {
+  // Hidden until the debounced recompute: the marks of an edited line are stale and would flash "uncommitted".
+  if (!state.field(blameField).fresh) return Decoration.none
   const line = state.doc.lineAt(state.selection.main.head)
   const blame = blameAtLine(state, line.number)
   const text = inlineText(blame)
   if (!text) return Decoration.none
-  const widget = new InlineBlame(text, blame === 'uncommitted' ? null : blame, line.to)
+  const widget = new InlineBlame(text, blame === 'uncommitted' || !blame ? null : blame.hash)
   return Decoration.set([Decoration.widget({ widget, side: 1 }).range(line.to)])
 }
 
@@ -277,18 +316,21 @@ function hoverDom(view: EditorView, commit: GitBlameCommit): HTMLElement {
   const message = document.createElement('div')
   message.className = 'blame-hover-message'
   message.textContent = commit.summary
-  void host.commitMessage(commit.hash).then((full) => {
+  void fullMessage(commit.hash).then((full) => {
     if (full?.trim()) message.textContent = full.trim()
   })
   const action = document.createElement('button')
   action.type = 'button'
   action.className = 'blame-hover-action'
   action.textContent = m.showInHistory
+  action.addEventListener('mousedown', (e) => e.preventDefault())
   action.addEventListener('click', () => {
     view.dispatch({ effects: openHover.of(null) })
     host.showCommit(commit.hash)
   })
   dom.append(head, message, action)
+  // The tooltip must never take focus from the editor.
+  dom.addEventListener('mousedown', (e) => e.preventDefault())
   dom.addEventListener('mouseenter', () => hoverTimers.cancel())
   dom.addEventListener('mouseleave', () => hoverTimers.close(view))
   return dom

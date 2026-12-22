@@ -3,7 +3,7 @@ import type { Tab } from '../types/tabs'
 
 type RevTabLike = {
   kind: Tab['kind']
-  path?: string
+  path?: string | undefined
   commit?: unknown
   proposal?: unknown
   compare?: { left: { path: string }; right: { path: string } }

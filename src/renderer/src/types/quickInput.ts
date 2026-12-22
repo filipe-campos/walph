@@ -28,6 +28,8 @@ export interface QuickInputState {
     query: string
     picker?: QuickPicker
     stashAction?: StashAction
+    /** `createBranch` picker: the branch starts at this commit instead of HEAD. */
+    branchStart?: string
     /** ⌘K palette: without a prefix searches workspaces, commands and files; with a prefix acts like the others. */
     unified?: boolean
     session: number

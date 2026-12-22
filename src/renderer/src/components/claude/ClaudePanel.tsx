@@ -19,11 +19,13 @@ import {
   toggleFavorite
 } from '../../claudeSessionMeta'
 import { focusPrompt } from '../../claudePromptBridge'
+import { moveConversation } from '../../claudeState'
 import { capCount } from '../../lib/capCount'
 import { contextLevel, formatCost } from '../../lib/claudeFormat'
 import { accountText } from '../../lib/claudeUsage'
 import { selectActiveConversation } from '../../lib/claudeSelectors'
 import { useShortcutLabel } from '../common/useShortcutLabel'
+import { useReorderDrag, type ReorderDrag } from '../common/useReorderDrag'
 import { useStore } from '../../store'
 import { useT } from '../../i18n'
 import { DropdownMenu } from '../common/DropdownMenu'
@@ -71,7 +73,17 @@ function RenameInput({ id, initial, active }: { id: string; initial: string; act
  * A conversation tab: selects only what it shows, so the streaming of one conversation does not re-render the other
  * tabs.
  */
-function ConversationTab({ id, tabKey }: { id: string; tabKey: string }) {
+function ConversationTab({
+  id,
+  tabKey,
+  index,
+  reorder
+}: {
+  id: string
+  tabKey: string
+  index: number
+  reorder: ReorderDrag
+}) {
   const active = useStore((s) => s.claude.activeId === id)
   const title = useConversationField(id, (c) => c.title, '')
   // Status and unread come from main (`sessionStatus`); the count only shows on inactive tabs.
@@ -90,8 +102,13 @@ function ConversationTab({ id, tabKey }: { id: string; tabKey: string }) {
   return (
     // The × stays OUTSIDE the `role=tab` (a button inside a tab is not valid); the wrapper carries the tab look.
     <div
-      className={`claude-tab-wrap${active ? ' active' : ''}${status === 'running' ? ' running' : ''}`}
+      className={`claude-tab-wrap${active ? ' active' : ''}${status === 'running' ? ' running' : ''}${
+        reorder.draggingId === id ? ' dragging' : ''
+      }`}
       data-status={status}
+      draggable={!renaming}
+      style={reorder.itemStyle(index)}
+      {...reorder.itemProps(id, index)}
     >
       <div
         ref={ref}
@@ -266,6 +283,8 @@ function SessionActions({ historyOpen, onHistory }: { historyOpen: boolean; onHi
   )
 }
 
+const DRAG_TYPE = 'application/x-walph-claude-tab'
+
 /** Conversation tabs + header actions. */
 interface PaneEntry {
   key: string
@@ -288,6 +307,8 @@ function Header({
   const t = useT()
   const stripRef = useRef<HTMLDivElement>(null)
   const onTabsKeyDown = useRovingFocus({ activate: true })
+  const ids = entries.map((e) => e.id)
+  const reorder = useReorderDrag({ containerRef: stripRef, type: DRAG_TYPE, axis: 'x', ids, onMove: moveConversation })
   // Resizing the panel can push the active tab out of the strip: keeps it in view.
   useEffect(() => {
     const strip = stripRef.current
@@ -306,13 +327,14 @@ function Header({
       </span>
       <div
         ref={stripRef}
-        className="claude-tabs"
+        className={`claude-tabs${reorder.dragging ? ' dragging' : ''}${reorder.settling ? ' settling' : ''}`}
         role="tablist"
         aria-label={t.claude.panel.conversations}
         onKeyDown={onTabsKeyDown}
+        {...reorder.dropProps}
       >
-        {entries.map((e) => (
-          <ConversationTab key={e.key} id={e.id} tabKey={e.key} />
+        {entries.map((e, i) => (
+          <ConversationTab key={e.key} id={e.id} tabKey={e.key} index={i} reorder={reorder} />
         ))}
       </div>
       <div className="actions">

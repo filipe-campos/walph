@@ -82,6 +82,7 @@ const SO_PALETA: CommandId[] = [
   'git.stashPop',
   'git.stashDrop',
   'git.showHistory',
+  'git.showGraph',
   'git.stageSelectedRanges',
   'git.unstageSelectedRanges',
   'git.revertSelectedRanges',

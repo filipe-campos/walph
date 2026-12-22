@@ -108,6 +108,10 @@ export const SETTINGS_UI: Record<SettingKey, SettingMeta> = {
     section: 'editor',
     control: { type: 'switch' }
   },
+  'explorer.autoReveal': {
+    section: 'files',
+    control: { type: 'switch' }
+  },
   'editor.codeLens': {
     section: 'editor',
     control: { type: 'switch' }

@@ -21,7 +21,7 @@ import type { MenuEntry } from './common/MenuList'
 import { StatusMenu } from './common/StatusMenu'
 import { copyPathToClipboard, revealPath } from '../explorerFsActions'
 import { GIT_OPERATION_LABELS, openBranchPicker, syncChanges } from '../gitActions'
-import { showCommitInHistory } from '../gitHistoryActions'
+import { revealCommitInGraph } from '../gitGraphActions'
 import { blameVersion, subscribeBlameVersion } from '../gitBlameActions'
 import { blameAtLine } from './editor/gitBlame'
 import { currentState } from './editor/groupViews'
@@ -82,7 +82,7 @@ function LastCommit() {
       data-status="commit"
       title={t.app.statusBar.commitTitle(commit.shortHash, commit.hash, commit.author, formatDate(commit.date), detail)}
       aria-label={t.app.statusBar.lastCommit(commit.shortHash, commit.author, when, commit.subject)}
-      onClick={() => showCommitInHistory(commit.hash)}
+      onClick={() => void revealCommitInGraph(commit.hash)}
     >
       <span className="status-avatar" aria-hidden>
         {authorInitials(commit.author)}
@@ -120,7 +120,7 @@ function BlameItem({ tabId, line }: { tabId: string; line: number }) {
       data-status="blame"
       title={m.title(blame.hash.slice(0, 7), blame.author, formatDate(blame.date), blame.summary)}
       aria-label={m.statusAria(blame.author, when, blame.summary)}
-      onClick={() => showCommitInHistory(blame.hash)}
+      onClick={() => void revealCommitInGraph(blame.hash)}
     >
       <i className="codicon codicon-git-commit" aria-hidden /> {m.status(blame.author, when)}
     </button>

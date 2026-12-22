@@ -42,7 +42,8 @@ export const git = defineMessages({
     history: {
       title: 'Histórico',
       noFiles: 'Nenhum arquivo alterado.',
-      renamedFrom: (path: string) => `(de ${path})`,
+      fileLabel: (path: string, status: string, renamedFrom?: string) =>
+        renamedFrom ? `${path}, ${status} (de ${renamedFrom})` : `${path}, ${status}`,
       noCommits: 'Nenhum commit ainda.',
       loadMore: 'Carregar mais',
       error: (detail: string) => `Histórico: ${detail}`
@@ -197,6 +198,55 @@ export const git = defineMessages({
       showInHistory: 'Mostrar no Histórico',
       details: 'Detalhes do commit'
     },
+    graph: {
+      title: 'Grafo do Git',
+      open: 'Mostrar Grafo do Git',
+      listLabel: 'Commits de todas as branches',
+      headers: { message: 'Mensagem', author: 'Autor', date: 'Data', hash: 'Hash' },
+      empty: 'Nenhum commit ainda.',
+      loadFailed: 'Não foi possível carregar o grafo.',
+      notFound: 'Commit não encontrado no grafo.',
+      loadError: (detail: string) => `Grafo do Git: ${detail}`,
+      refTitle: { head: 'HEAD', branch: 'Branch', remote: 'Branch remota', tag: 'Tag' },
+      rowLabel: (subject: string, author: string, hash: string) => `${subject}, ${author}, ${hash}`,
+      details: {
+        label: 'Detalhes do commit',
+        hash: 'Hash',
+        author: 'Autor',
+        date: 'Data',
+        parents: 'Pais',
+        noParents: 'Commit inicial',
+        files: (n: number) => plural(n, '1 arquivo alterado', `${n} arquivos alterados`),
+        noFiles: 'Nenhum arquivo alterado.',
+        close: 'Fechar detalhes'
+      },
+      confirmDetached: {
+        message: (hash: string) => `Fazer checkout do commit ${hash} com o HEAD destacado?`,
+        detail: 'Novos commits feitos nesse estado não pertencem a nenhuma branch.',
+        confirm: 'Fazer checkout'
+      },
+      confirmRevert: {
+        message: (hash: string) => `Reverter o commit ${hash}?`,
+        detail: 'Cria um novo commit que desfaz as alterações dele.',
+        confirm: 'Reverter'
+      },
+      done: {
+        cherryPicked: (hash: string) => `Cherry-pick de ${hash} aplicado.`,
+        reverted: (hash: string) => `Commit ${hash} revertido.`,
+        detached: (hash: string) => `HEAD destacado em ${hash}.`,
+        copiedHash: 'Hash copiado.',
+        copiedMessage: 'Mensagem copiada.'
+      }
+    },
+    graphMenu: {
+      checkoutBranch: (name: string) => `Fazer checkout de ${name}`,
+      checkoutDetached: 'Fazer checkout (HEAD destacado)',
+      createBranch: 'Criar branch aqui…',
+      cherryPick: 'Cherry-pick',
+      revert: 'Reverter commit',
+      copyHash: 'Copiar hash',
+      copyMessage: 'Copiar mensagem'
+    },
     errors: {
       onlyOwnFolder: 'Só é possível usar o git na pasta aberta nesta janela.',
       notARepo: 'A pasta aberta não é um repositório git.',
@@ -215,6 +265,7 @@ export const git = defineMessages({
       remoteBranchNotFound: 'Branch remota não encontrada.',
       invalidPagination: 'Paginação inválida.',
       commitNotFound: 'Commit não encontrado.',
+      cherryPickEmpty: 'As alterações desse commit já estão na branch atual.',
       stashNotFound: 'Stash não encontrado. Atualize a lista e tente de novo.',
       stashChanged: 'O stash mudou desde que a lista foi carregada. Atualize a lista e tente de novo.',
       conflictDiscard: 'Arquivo em conflito: resolva o conflito antes de descartar.',
@@ -233,6 +284,8 @@ export const git = defineMessages({
       stashApplyConflict: 'Conflitos ao aplicar o stash. Resolva-os nos arquivos marcados.',
       nothingToStash: 'Não há alterações locais para guardar no stash.',
       noInitialCommit: 'O repositório ainda não tem nenhum commit.',
+      cherryPickConflict: 'Conflitos ao aplicar o cherry-pick. Resolva-os nos arquivos marcados ou aborte a operação.',
+      revertConflict: 'Conflitos ao reverter o commit. Resolva-os nos arquivos marcados ou aborte a operação.',
       wouldOverwrite:
         'Há alterações locais que seriam sobrescritas. Faça commit, guarde em stash ou descarte-as e tente de novo.',
       diverged:
@@ -300,7 +353,8 @@ export const git = defineMessages({
     history: {
       title: 'History',
       noFiles: 'No files changed.',
-      renamedFrom: (path: string) => `(from ${path})`,
+      fileLabel: (path: string, status: string, renamedFrom?: string) =>
+        renamedFrom ? `${path}, ${status} (from ${renamedFrom})` : `${path}, ${status}`,
       noCommits: 'No commits yet.',
       loadMore: 'Load More',
       error: (detail: string) => `History: ${detail}`
@@ -452,6 +506,55 @@ export const git = defineMessages({
       showInHistory: 'Show in History',
       details: 'Commit details'
     },
+    graph: {
+      title: 'Git Graph',
+      open: 'Show Git Graph',
+      listLabel: 'Commits of every branch',
+      headers: { message: 'Message', author: 'Author', date: 'Date', hash: 'Hash' },
+      empty: 'No commits yet.',
+      loadFailed: 'Could not load the graph.',
+      notFound: 'Commit not found in the graph.',
+      loadError: (detail: string) => `Git Graph: ${detail}`,
+      refTitle: { head: 'HEAD', branch: 'Branch', remote: 'Remote branch', tag: 'Tag' },
+      rowLabel: (subject: string, author: string, hash: string) => `${subject}, ${author}, ${hash}`,
+      details: {
+        label: 'Commit details',
+        hash: 'Hash',
+        author: 'Author',
+        date: 'Date',
+        parents: 'Parents',
+        noParents: 'Initial commit',
+        files: (n: number) => plural(n, '1 file changed', `${n} files changed`),
+        noFiles: 'No files changed.',
+        close: 'Close details'
+      },
+      confirmDetached: {
+        message: (hash: string) => `Check out commit ${hash} with a detached HEAD?`,
+        detail: 'New commits made in this state do not belong to any branch.',
+        confirm: 'Check Out'
+      },
+      confirmRevert: {
+        message: (hash: string) => `Revert commit ${hash}?`,
+        detail: 'Creates a new commit that undoes its changes.',
+        confirm: 'Revert'
+      },
+      done: {
+        cherryPicked: (hash: string) => `Cherry-picked ${hash}.`,
+        reverted: (hash: string) => `Reverted commit ${hash}.`,
+        detached: (hash: string) => `HEAD detached at ${hash}.`,
+        copiedHash: 'Hash copied.',
+        copiedMessage: 'Message copied.'
+      }
+    },
+    graphMenu: {
+      checkoutBranch: (name: string) => `Checkout ${name}`,
+      checkoutDetached: 'Checkout (Detached HEAD)',
+      createBranch: 'Create Branch Here…',
+      cherryPick: 'Cherry-Pick',
+      revert: 'Revert Commit',
+      copyHash: 'Copy Hash',
+      copyMessage: 'Copy Message'
+    },
     errors: {
       onlyOwnFolder: 'Git can only be used in the folder open in this window.',
       notARepo: 'The open folder is not a git repository.',
@@ -470,6 +573,7 @@ export const git = defineMessages({
       remoteBranchNotFound: 'Remote branch not found.',
       invalidPagination: 'Invalid pagination.',
       commitNotFound: 'Commit not found.',
+      cherryPickEmpty: "This commit's changes are already in the current branch.",
       stashNotFound: 'Stash not found. Refresh the list and try again.',
       stashChanged: 'The stash changed since the list was loaded. Refresh the list and try again.',
       conflictDiscard: 'File in conflict: resolve the conflict before discarding.',
@@ -488,6 +592,9 @@ export const git = defineMessages({
       stashApplyConflict: 'Conflicts while applying the stash. Resolve them in the marked files.',
       nothingToStash: 'There are no local changes to stash.',
       noInitialCommit: 'The repository has no commits yet.',
+      cherryPickConflict:
+        'Conflicts while applying the cherry-pick. Resolve them in the marked files or abort the operation.',
+      revertConflict: 'Conflicts while reverting the commit. Resolve them in the marked files or abort the operation.',
       wouldOverwrite: 'There are local changes that would be overwritten. Commit, stash or discard them and try again.',
       diverged:
         'The local and remote branches have diverged and cannot fast-forward. Merge or rebase from the integrated terminal.',
@@ -553,7 +660,8 @@ export const git = defineMessages({
     history: {
       title: 'Historial',
       noFiles: 'No hay archivos modificados.',
-      renamedFrom: (path: string) => `(desde ${path})`,
+      fileLabel: (path: string, status: string, renamedFrom?: string) =>
+        renamedFrom ? `${path}, ${status} (desde ${renamedFrom})` : `${path}, ${status}`,
       noCommits: 'Todavía no hay commits.',
       loadMore: 'Cargar más',
       error: (detail: string) => `Historial: ${detail}`
@@ -709,6 +817,55 @@ export const git = defineMessages({
       showInHistory: 'Mostrar en el historial',
       details: 'Detalles del commit'
     },
+    graph: {
+      title: 'Grafo de Git',
+      open: 'Mostrar grafo de Git',
+      listLabel: 'Commits de todas las ramas',
+      headers: { message: 'Mensaje', author: 'Autor', date: 'Fecha', hash: 'Hash' },
+      empty: 'Aún no hay commits.',
+      loadFailed: 'No se pudo cargar el grafo.',
+      notFound: 'Commit no encontrado en el grafo.',
+      loadError: (detail: string) => `Grafo de Git: ${detail}`,
+      refTitle: { head: 'HEAD', branch: 'Rama', remote: 'Rama remota', tag: 'Tag' },
+      rowLabel: (subject: string, author: string, hash: string) => `${subject}, ${author}, ${hash}`,
+      details: {
+        label: 'Detalles del commit',
+        hash: 'Hash',
+        author: 'Autor',
+        date: 'Fecha',
+        parents: 'Padres',
+        noParents: 'Commit inicial',
+        files: (n: number) => plural(n, '1 archivo modificado', `${n} archivos modificados`),
+        noFiles: 'Ningún archivo modificado.',
+        close: 'Cerrar detalles'
+      },
+      confirmDetached: {
+        message: (hash: string) => `¿Hacer checkout del commit ${hash} con HEAD desacoplado?`,
+        detail: 'Los commits nuevos hechos en este estado no pertenecen a ninguna rama.',
+        confirm: 'Hacer checkout'
+      },
+      confirmRevert: {
+        message: (hash: string) => `¿Revertir el commit ${hash}?`,
+        detail: 'Crea un commit nuevo que deshace sus cambios.',
+        confirm: 'Revertir'
+      },
+      done: {
+        cherryPicked: (hash: string) => `Cherry-pick de ${hash} aplicado.`,
+        reverted: (hash: string) => `Commit ${hash} revertido.`,
+        detached: (hash: string) => `HEAD desacoplado en ${hash}.`,
+        copiedHash: 'Hash copiado.',
+        copiedMessage: 'Mensaje copiado.'
+      }
+    },
+    graphMenu: {
+      checkoutBranch: (name: string) => `Hacer checkout de ${name}`,
+      checkoutDetached: 'Hacer checkout (HEAD desacoplado)',
+      createBranch: 'Crear rama aquí…',
+      cherryPick: 'Cherry-pick',
+      revert: 'Revertir commit',
+      copyHash: 'Copiar hash',
+      copyMessage: 'Copiar mensaje'
+    },
     errors: {
       onlyOwnFolder: 'Solo se puede usar git en la carpeta abierta en esta ventana.',
       notARepo: 'La carpeta abierta no es un repositorio git.',
@@ -727,6 +884,7 @@ export const git = defineMessages({
       remoteBranchNotFound: 'No se encontró la rama remota.',
       invalidPagination: 'Paginación no válida.',
       commitNotFound: 'No se encontró el commit.',
+      cherryPickEmpty: 'Los cambios de este commit ya están en la rama actual.',
       stashNotFound: 'No se encontró el stash. Actualiza la lista e inténtalo de nuevo.',
       stashChanged: 'El stash cambió desde que se cargó la lista. Actualiza la lista e inténtalo de nuevo.',
       conflictDiscard: 'Archivo en conflicto: resuelve el conflicto antes de descartar.',
@@ -745,6 +903,9 @@ export const git = defineMessages({
       stashApplyConflict: 'Conflictos al aplicar el stash. Resuélvelos en los archivos marcados.',
       nothingToStash: 'No hay cambios locales para guardar en el stash.',
       noInitialCommit: 'El repositorio todavía no tiene ningún commit.',
+      cherryPickConflict:
+        'Conflictos al aplicar el cherry-pick. Resuélvelos en los archivos marcados o aborta la operación.',
+      revertConflict: 'Conflictos al revertir el commit. Resuélvelos en los archivos marcados o aborta la operación.',
       wouldOverwrite:
         'Hay cambios locales que se sobrescribirían. Haz commit, guárdalos en el stash o descártalos e inténtalo de nuevo.',
       diverged:

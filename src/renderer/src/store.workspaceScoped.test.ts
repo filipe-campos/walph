@@ -46,6 +46,7 @@ const SCOPED_KEYS = [
   'git',
   'gitBranches',
   'gitHistory',
+  'gitGraph',
   'hierarchy',
   'lastCommit',
   'lspStatuses',

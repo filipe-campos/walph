@@ -2,11 +2,12 @@ import type { WebContents } from 'electron'
 import { t } from '@shared/i18n'
 import type { GitBranch } from '@shared/types'
 import { hasHead } from '../hasHead'
+import { commitParents } from '../parents'
 import { BRANCH_FORMAT, parseBranches } from '../parseBranches'
 import { remoteNames } from '../remote'
 import { splitRemoteBranch } from '../remoteRefs'
 import { git } from '../run'
-import { assertBranchName } from '../validateArgs'
+import { assertBranchName, assertHash } from '../validateArgs'
 import { UserError } from '../../errors'
 
 export async function branches(root: string): Promise<GitBranch[]> {
@@ -42,7 +43,24 @@ export async function checkout(sender: WebContents, root: string, rawName: unkno
   else await git(root, ['switch', '--track', name], localOwner)
 }
 
-export async function createBranch(sender: WebContents, root: string, rawName: unknown): Promise<void> {
+export async function createBranch(
+  sender: WebContents,
+  root: string,
+  rawName: unknown,
+  rawStartPoint?: unknown
+): Promise<void> {
   const name = await assertBranchName(root, rawName)
-  await git(root, ['switch', '-c', name], { localOwner: sender })
+  const args = ['switch', '-c', name]
+  if (rawStartPoint !== undefined) {
+    const startPoint = assertHash(rawStartPoint)
+    await commitParents(root, startPoint)
+    args.push(`${startPoint}^{commit}`)
+  }
+  await git(root, args, { localOwner: sender })
+}
+
+export async function checkoutDetached(sender: WebContents, root: string, rawHash: unknown): Promise<void> {
+  const hash = assertHash(rawHash)
+  await commitParents(root, hash)
+  await git(root, ['switch', '--detach', `${hash}^{commit}`], { localOwner: sender })
 }

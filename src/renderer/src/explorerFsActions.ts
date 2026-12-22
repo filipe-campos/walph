@@ -1,7 +1,7 @@
 import type { DirEntry, ExplorerAction } from '@shared/types'
 import { t } from '@shared/i18n'
 import { formatNumber } from '@shared/i18n/format'
-import { basename, dirname, relativeTo, samePath } from './lib/path'
+import { basename, dirname, relativeClipboardPath, samePath } from './lib/path'
 import { get, set } from './store'
 import { attempt } from './attempt'
 import {
@@ -266,9 +266,8 @@ async function runExplorerAction(action: ExplorerAction, entry: DirEntry, target
         copyPathToClipboard(targets.join('\n'))
         break
       case 'copyRelativePath': {
-        // The workspace root becomes "." (relativeTo returns empty).
         const root = get().root
-        copyPathToClipboard(targets.map((p) => (root ? relativeTo(root, p) || '.' : p)).join('\n'))
+        copyPathToClipboard(targets.map((p) => relativeClipboardPath(root, p)).join('\n'))
         break
       }
       case 'copy':

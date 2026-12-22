@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { basename, dirname, isInside, parentOf, relativeTo, replacePrefix, samePath, sepOf } from './path'
+import {
+  basename,
+  dirname,
+  isInside,
+  parentOf,
+  relativeClipboardPath,
+  relativeTo,
+  replacePrefix,
+  samePath,
+  sepOf
+} from './path'
 
 describe('sepOf', () => {
   it('detects "/" in POSIX paths', () => {
@@ -131,5 +141,17 @@ describe('parentOf', () => {
   it('is empty at the root', () => {
     expect(parentOf('a.ts')).toBe('')
     expect(parentOf('src/')).toBe('')
+  })
+})
+
+describe('relativeClipboardPath', () => {
+  it('is relative to the root', () => {
+    expect(relativeClipboardPath('/r', '/r/src/a.ts')).toBe('src/a.ts')
+  })
+  it('turns the root itself into "."', () => {
+    expect(relativeClipboardPath('/r', '/r')).toBe('.')
+  })
+  it('keeps the path as is when there is no root', () => {
+    expect(relativeClipboardPath(null, '/r/a.ts')).toBe('/r/a.ts')
   })
 })

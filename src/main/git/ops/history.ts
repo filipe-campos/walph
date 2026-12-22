@@ -1,10 +1,10 @@
 import type { WebContents } from 'electron'
 import { t } from '@shared/i18n'
 import { isRecord } from '@shared/guards'
-import type { GitCommitDiff, GitCommitFile, GitLogPage } from '@shared/types'
+import type { GitCommitDiff, GitCommitFile, GitGraphPage, GitLogPage } from '@shared/types'
 import { int } from '../../validate/args'
 import { hasHead } from '../hasHead'
-import { LOG_FORMAT, parseLog } from '../parseLog'
+import { GRAPH_LOG_FORMAT, LOG_FORMAT, parseGraphLog, parseLog } from '../parseLog'
 import { parseNameStatus } from '../parseNameStatus'
 import { parentsOf } from '../parents'
 import { repoTop } from '../repoTop'
@@ -77,6 +77,34 @@ export async function log(root: string, rawSkip: unknown, rawLimit: unknown): Pr
     throw err
   }
   const commits = parseLog(out)
+  return { commits: commits.slice(0, limit), hasMore: commits.length > limit }
+}
+
+export async function graphLog(root: string, rawSkip: unknown, rawLimit: unknown): Promise<GitGraphPage> {
+  const invalidPagination = t().git.errors.invalidPagination
+  const skip = int(rawSkip, { min: 0 }, invalidPagination)
+  const limit = int(rawLimit, { min: 1, max: MAX_LOG_PAGE }, invalidPagination)
+  let out: string
+  try {
+    out = await git(root, [
+      'log',
+      '--branches',
+      '--remotes',
+      '--tags',
+      'HEAD',
+      '--topo-order',
+      '--decorate=full',
+      '-z',
+      '--no-show-signature',
+      `--format=${GRAPH_LOG_FORMAT}`,
+      `--skip=${skip}`,
+      `--max-count=${limit + 1}`
+    ])
+  } catch (err) {
+    if (!(await hasHead(root))) return { commits: [], hasMore: false }
+    throw err
+  }
+  const commits = parseGraphLog(out)
   return { commits: commits.slice(0, limit), hasMore: commits.length > limit }
 }
 

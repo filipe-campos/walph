@@ -184,7 +184,7 @@ export function patchTab(id: string, patch: Partial<Omit<FileTab, 'id' | 'kind'>
   if (!tab) return
   const entries = Object.entries(patch) as [keyof FileTab, unknown][]
   if (entries.every(([key, value]) => tab[key] === value)) return
-  set((s) => ({ tabs: s.tabs.map((t) => (t.id === id ? { ...t, ...patch } : t)) }))
+  set((s) => ({ tabs: s.tabs.map((t) => (t.id === id && t.kind === 'file' ? { ...t, ...patch } : t)) }))
 }
 
 export function groupsState(): GroupsState {

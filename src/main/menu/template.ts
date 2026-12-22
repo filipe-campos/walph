@@ -5,6 +5,7 @@ import { formatKeybinding } from '@shared/keybindingLabel'
 import { pathTail } from '@shared/pathCompare'
 import { omitUndefined } from '@shared/omitUndefined'
 import { isMenuAccelerator } from '../keybindings/chords'
+import { menuLiteral } from './literal'
 import { defaultBindings, sameBindingList, type Bindings } from '../keybindings/userKeybindings'
 
 // How many recent folders appear in the submenu; the rest go to "More…" (palette).
@@ -37,7 +38,7 @@ function recentLabel(path: string, home: string, platform: string): string {
   const tail = pathTail(home, path, { platform })
   const sep = platform === 'win32' ? '\\' : '/'
   const short = tail === null ? path : tail.length === 0 ? '~' : `~${sep}${tail.join(sep)}`
-  return short.replace(/&/g, '&&')
+  return menuLiteral(short)
 }
 
 /** Item label: the menu's own when it differs from the palette, otherwise the command title. */
@@ -256,6 +257,7 @@ export function buildTemplate(input: MenuTemplateInput): {
         item('view.search'),
         item('search.replaceInFiles'),
         item('view.git'),
+        item('git.showGraph'),
         item('view.containers'),
         item('view.debug'),
         item('view.toggleSidebar'),

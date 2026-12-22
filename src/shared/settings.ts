@@ -88,6 +88,8 @@ export interface Settings {
   'editor.stickyScroll.maxLineCount': number
   /** File path and cursor symbol above each editor. */
   'breadcrumbs.enabled': boolean
+  /** Selects and reveals the active editor file in the explorer. */
+  'explorer.autoReveal': boolean
   /** Language server code lenses (reference counts etc.) above declarations. */
   'editor.codeLens': boolean
   /** Formats the document through the language server on manual save (not on auto save). */
@@ -229,6 +231,7 @@ export const DEFAULT_SETTINGS: Settings = {
   'editor.stickyScroll.enabled': true,
   'editor.stickyScroll.maxLineCount': 5,
   'breadcrumbs.enabled': true,
+  'explorer.autoReveal': true,
   'editor.codeLens': true,
   'editor.formatOnSave': false,
   'editor.inlayHints.enabled': 'on',
@@ -451,6 +454,7 @@ export const SETTING_RULES: Record<SettingKey, Rule> = {
   'editor.stickyScroll.enabled': { scope: 'any', check: isBoolean, expected: () => e().boolean },
   'editor.stickyScroll.maxLineCount': { scope: 'any', check: intIn(1, 20), expected: () => e().intBetween(1, 20) },
   'breadcrumbs.enabled': { scope: 'any', check: isBoolean, expected: () => e().boolean },
+  'explorer.autoReveal': { scope: 'any', check: isBoolean, expected: () => e().boolean },
   'editor.codeLens': { scope: 'any', check: isBoolean, expected: () => e().boolean },
   'editor.formatOnSave': { scope: 'any', check: isBoolean, expected: () => e().boolean },
   'editor.inlayHints.enabled': oneOfRule('any', 'on', 'off'),

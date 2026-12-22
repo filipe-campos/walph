@@ -159,6 +159,7 @@ export const COMMAND_IDS = [
   'git.stashPop',
   'git.stashDrop',
   'git.showHistory',
+  'git.showGraph',
   'git.clone',
   'git.stageSelectedRanges',
   'git.unstageSelectedRanges',
@@ -507,6 +508,7 @@ function defaultKeys(id: CommandId, platform: string): string | readonly string[
     case 'git.stashPop':
     case 'git.stashDrop':
     case 'git.showHistory':
+    case 'git.showGraph':
     case 'git.stageSelectedRanges':
     case 'git.unstageSelectedRanges':
     case 'git.revertSelectedRanges':

@@ -75,6 +75,7 @@ import {
   syncChanges,
   undoLastCommit
 } from '../gitActions'
+import { openGitGraph } from '../gitGraphActions'
 import { openStashMessagePicker, openStashPicker, showHistory } from '../gitHistoryActions'
 import { canRunOnActive, runOnSelection } from '../gitHunkActions'
 import { acceptAllActiveConflicts, hasActiveConflicts, stepActiveConflict } from '../gitMergeActions'
@@ -305,6 +306,7 @@ export function registerBuiltinCommands(): void {
   add('git.stashPop', 'git', () => openStashPicker('pop'), inRepo)
   add('git.stashDrop', 'git', () => openStashPicker('drop'), inRepo)
   add('git.showHistory', 'git', showHistory, inRepo)
+  add('git.showGraph', 'git', openGitGraph, inRepo)
   // Hunks and lines: in the file tab (against the index, like the gutter) or in the git diff.
   add(
     'git.stageSelectedRanges',

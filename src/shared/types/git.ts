@@ -83,6 +83,44 @@ export interface GitLogPage {
   hasMore: boolean
 }
 
+export interface GitRefLabel {
+  /** `head` = HEAD itself: on a branch it comes next to a `branch` label of that branch; detached, it comes alone. */
+  kind: 'head' | 'branch' | 'remote' | 'tag'
+  /** Short name: `main`, `origin/main`, `v1.0`; `HEAD` for `head`. */
+  name: string
+}
+
+export interface GitGraphCommit extends GitCommit {
+  /** Refs pointing at this commit (`refs/remotes/<remote>/HEAD` and stashes are left out). */
+  refs: GitRefLabel[]
+}
+
+export interface GitGraphPage {
+  /** Every ref, topological order (children before parents). */
+  commits: GitGraphCommit[]
+  /** There are more commits after this page. */
+  hasMore: boolean
+}
+
+export interface GitGraphMenuOptions {
+  /** Full hash of the commit the menu was opened on. */
+  hash: string
+  /** Local branches pointing at the commit (one "Checkout" item each). Empty → only the detached checkout. */
+  branches: string[]
+  /** Branch HEAD is on, or `null` when detached: its checkout item is disabled. */
+  currentBranch: string | null
+}
+
+/** Item chosen in the graph context menu; the renderer runs it (copy and the branch name prompt are its job). */
+export type GitGraphAction =
+  | { kind: 'checkoutBranch'; branch: string }
+  | { kind: 'checkoutDetached' }
+  | { kind: 'createBranch' }
+  | { kind: 'cherryPick' }
+  | { kind: 'revert' }
+  | { kind: 'copyHash' }
+  | { kind: 'copyMessage' }
+
 export interface GitCommitFile {
   /** Absolute path in the commit. */
   path: string
@@ -172,10 +210,33 @@ export interface GitApi {
    * otherwise creates it tracking the remote. Fails with a clear message if local changes prevent the switch.
    */
   checkout(root: string, name: string, remote: boolean): Promise<void>
-  /** Creates the branch from the current HEAD and switches to it (`switch -c`). Invalid/existing name → error. */
-  createBranch(root: string, name: string): Promise<void>
+  /**
+   * Creates the branch and switches to it (`switch -c`), from the current HEAD or from the commit `startPoint` (full
+   * or abbreviated hash). Invalid/existing name or unknown commit → error.
+   */
+  createBranch(root: string, name: string, startPoint?: string): Promise<void>
   /** Paginated `git log` of the current branch (`skip`/`limit`, log order). Repository without commits → empty page. */
   log(root: string, skip: number, limit: number): Promise<GitLogPage>
+  /**
+   * Paginated `git log` of every branch, remote and tag (not stashes) in topological order, with the refs of each
+   * commit (`skip`/`limit` ≤ 500). Repository without commits → empty page.
+   */
+  graphLog(root: string, skip: number, limit: number): Promise<GitGraphPage>
+  /**
+   * Applies the commit on top of HEAD (`cherry-pick`; a merge commit uses its first parent as mainline). On conflict
+   * the repository stays in the cherry-pick (`GitStatus.operation`) and the error says so; local changes that would
+   * be overwritten → clear error, nothing changes.
+   */
+  cherryPick(root: string, hash: string): Promise<void>
+  /** `revert --no-edit` of the commit (a merge commit uses its first parent as mainline); same failure rules as `cherryPick`. */
+  revert(root: string, hash: string): Promise<void>
+  /** `switch --detach` to the commit. Local changes that would be overwritten → clear error, nothing changes. */
+  checkoutDetached(root: string, hash: string): Promise<void>
+  /**
+   * Native context menu of a graph row (Checkout <branch>/Checkout (Detached HEAD), Create Branch Here…, Cherry-Pick,
+   * Revert, Copy Hash, Copy Message). Resolves with the chosen item, or `null` if it was closed without a choice.
+   */
+  showGraphContextMenu(options: GitGraphMenuOptions): Promise<GitGraphAction | null>
   /** Files changed in the commit relative to the first parent (to empty, in the root commit). */
   commitFiles(root: string, hash: string): Promise<GitCommitFile[]>
   /** Before/after of a commit file (follows `oldPath` across renames). */

@@ -56,6 +56,7 @@ import { bindNavigationSource, resetNavigation } from './navigationState'
 import { showView } from './layoutActions'
 import { requestOnce } from './requests'
 import { revealInExplorer } from './explorerActions'
+import { relativeClipboardPath } from './lib/path'
 import { formatDirtyEol, syncTabWithDisk } from './diskSync'
 import { scheduleSessionSave } from './sessionActions'
 import { canCompareWithSelected, compareWithSelected, selectForCompare } from './compareActions'
@@ -428,6 +429,7 @@ export async function showTabMenu(id: string, groupId?: string): Promise<void> {
       hasOthers: inGroup.length > 1,
       hasRight: idx < inGroup.length - 1,
       hasSaved: inGroup.some((t) => t.kind !== 'file' || !t.dirty),
+      hasPath: !!tab.path,
       isFile: tab.kind === 'file',
       canCompare: tab.kind === 'file' && canCompareWithSelected(tab.path)
     })
@@ -436,18 +438,24 @@ export async function showTabMenu(id: string, groupId?: string): Promise<void> {
   await attempt(() => runTabAction(id, tab.path, action, group.id))
 }
 
-async function runTabAction(id: string, path: string, action: TabAction | null, groupId: string): Promise<void> {
+async function runTabAction(
+  id: string,
+  path: string | undefined,
+  action: TabAction | null,
+  groupId: string
+): Promise<void> {
+  if (action === null) return
+  if (action === 'close') return closeTab(id, groupId)
+  if (action === 'closeOthers') return closeOtherTabs(id, groupId)
+  if (action === 'closeRight') return closeTabsToRight(id, groupId)
+  if (action === 'closeSaved') return closeSavedTabs(groupId)
+  // The remaining actions need a file behind the tab.
+  if (path === undefined) return
   switch (action) {
-    case 'close':
-      return closeTab(id, groupId)
-    case 'closeOthers':
-      return closeOtherTabs(id, groupId)
-    case 'closeRight':
-      return closeTabsToRight(id, groupId)
-    case 'closeSaved':
-      return closeSavedTabs(groupId)
     case 'copyPath':
       return api.fs.copyPath(path)
+    case 'copyRelativePath':
+      return api.fs.copyPath(relativeClipboardPath(get().root, path))
     case 'reveal':
       showView('explorer')
       return revealInExplorer(path)
@@ -455,8 +463,6 @@ async function runTabAction(id: string, path: string, action: TabAction | null, 
       return selectForCompare(path)
     case 'compareWithSelected':
       return compareWithSelected(path)
-    case null:
-      return
   }
 }
 

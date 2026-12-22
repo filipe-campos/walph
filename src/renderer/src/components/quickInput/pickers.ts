@@ -59,6 +59,7 @@ export function usePickerData({ picker, mode, deferred }: PickerQuery) {
   const currentBranch = useStore((s) => s.git?.branch ?? null)
   const stashes = useStore((s) => s.stashes)
   const stashAction = useStore((s) => s.quickInput?.stashAction)
+  const branchStart = useStore((s) => s.quickInput?.branchStart)
   const terminalProfiles = useStore((s) => s.settings['terminal.profiles'])
   const defaultProfile = useStore((s) => s.settings['terminal.defaultProfile'])
   const unified = useStore((s) => !!s.quickInput?.unified)
@@ -140,6 +141,7 @@ export function usePickerData({ picker, mode, deferred }: PickerQuery) {
       currentBranch,
       stashes,
       stashAction,
+      branchStart,
       cloneCheck,
       debugConfigs,
       debugSelectedConfig,
@@ -175,6 +177,7 @@ export function usePickerData({ picker, mode, deferred }: PickerQuery) {
       currentBranch,
       stashes,
       stashAction,
+      branchStart,
       cloneCheck,
       debugConfigs,
       debugSelectedConfig,
@@ -199,7 +202,7 @@ export const PICKERS: Record<QuickPicker, (q: string, d: PickerData) => QuickLis
   language: (q, d) => buildLanguageList(q, { path: d.activeFilePath, chosen: d.tabLanguage }),
   encoding: (q, d) => buildEncodingList(q, { current: d.tabEncoding, dirty: d.tabDirty }),
   branch: (q, d) => buildBranchList(q, d.gitBranches),
-  createBranch: (q, d) => buildCreateBranchList(q, d.currentBranch),
+  createBranch: (q, d) => buildCreateBranchList(q, d.currentBranch, d.branchStart),
   cloneUrl: (q, d) => buildCloneUrlList(q, d.cloneCheck),
   compareFile: (q, d) => buildFileList(q, { ...filesContext(d), onPick: compareActiveWith }),
   stashMessage: (q) => buildStashMessageList(q),

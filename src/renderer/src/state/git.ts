@@ -10,6 +10,7 @@ export function scopedGitState(): Omit<GitState, GlobalKey> {
     gitBranches: null,
     stashes: [],
     gitHistory: null,
+    gitGraph: null,
     lastCommit: null
   }
 }

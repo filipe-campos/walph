@@ -24,6 +24,7 @@ import {
   unstageFiles
 } from '../../gitActions'
 import { openDiff, openFile } from '../../tabActions'
+import { openGitGraph } from '../../gitGraphActions'
 import { markConflictResolved } from '../../gitMergeActions'
 import { gitStatusLabel } from '../../lib/gitStatusLabels'
 import { useT } from '../../i18n'
@@ -205,6 +206,7 @@ export function GitView() {
             disabled={busy}
             onClick={() => void pushChanges()}
           />
+          <IconButton glyph="commit" label={t.git.graph.open} onClick={() => void openGitGraph()} />
           <IconButton
             icon="codicon-refresh"
             label={t.common.refresh}

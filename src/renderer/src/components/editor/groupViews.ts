@@ -132,6 +132,68 @@ function computeTopLine(v: EditorView): number {
   return v.state.doc.lineAt(v.lineBlockAtHeight(top).from).number
 }
 
+/** Top line plus how far into it the viewport is (a wrapped line spans several rows). */
+function computeTopLineFraction(v: EditorView): number {
+  const top = v.scrollDOM.getBoundingClientRect().top - v.documentTop
+  const block = v.lineBlockAtHeight(top)
+  const fraction = block.height > 0 ? Math.min(Math.max((top - block.top) / block.height, 0), 0.999) : 0
+  return v.state.doc.lineAt(block.from).number + fraction
+}
+
+function atScrollEnd(v: EditorView): boolean {
+  const el = v.scrollDOM
+  return el.scrollHeight - el.clientHeight - el.scrollTop <= 2
+}
+
+type ScrollListener = (tabId: string, topLine: number, atEnd: boolean) => void
+
+const scrollListeners = new Set<ScrollListener>()
+
+/** Follows the user scroll of the tab's own view (not mirrors, not restorations). Returns the unsubscribe. */
+export function subscribeScroll(listener: ScrollListener): () => void {
+  scrollListeners.add(listener)
+  return () => scrollListeners.delete(listener)
+}
+
+/** Fractional top line of the view showing the tab, `null` if none does. */
+export function topLineOf(tabId: string): number | null {
+  const gv = canonicalView(tabId) ?? viewsShowing(tabId)[0]
+  return gv && gv.view.scrollDOM.clientHeight > 0 ? computeTopLineFraction(gv.view) : null
+}
+
+/**
+ * Scrolls the view of the tab to a fractional line (or to the very end) without reporting it back as a user scroll.
+ * `false` if no view shows the tab.
+ */
+export function scrollTabToLine(tabId: string, line: number, toEnd = false): boolean {
+  const gv = canonicalView(tabId) ?? viewsShowing(tabId)[0]
+  if (!gv || gv.view.scrollDOM.clientHeight === 0) return false
+  const { view } = gv
+  const doc = view.state.doc
+  const whole = Math.min(Math.max(Math.floor(line), 1), doc.lines)
+  const block = view.lineBlockAt(doc.line(whole).from)
+  const target = toEnd
+    ? view.scrollDOM.scrollHeight
+    : block.top + (line - whole) * block.height + view.documentPadding.top
+  if (Math.abs(view.scrollDOM.scrollTop - target) < 1) return true
+  const settledFor = gv.tabId
+  gv.settling = true
+  const release = (): void => {
+    if (groupViews.get(gv.groupId) === gv && gv.tabId === settledFor) gv.settling = false
+  }
+  if (!toEnd && line === whole) {
+    // CodeMirror applies it on its next measure and keeps correcting the estimated heights of lines it never drew;
+    // the scroll event it causes lands one frame later than a direct assignment.
+    view.dispatch({ effects: EditorView.scrollIntoView(block.from, { y: 'start', yMargin: 0 }) })
+    requestAnimationFrame(() => requestAnimationFrame(release))
+    return true
+  }
+  view.scrollDOM.scrollTop = target
+  // The scroll event arrives before the next frame's callbacks: releasing there keeps it from being reported.
+  requestAnimationFrame(release)
+  return true
+}
+
 function reportCursor(state: EditorState): void {
   const head = state.selection.main.head
   const line = state.doc.lineAt(head)
@@ -187,7 +249,14 @@ export function mountView(groupId: string, parent: HTMLElement): void {
       // Hidden host (clientHeight 0) or restoration in progress: the read position is not the user's.
       if (!gv.tabId || gv.settling || gv.view.scrollDOM.clientHeight === 0) return
       // Only the owner publishes the tab position (reopening and session); scrolling the mirror copy does not move it.
-      if (!gv.mirror) topLines.set(gv.tabId, computeTopLine(gv.view))
+      if (!gv.mirror) {
+        topLines.set(gv.tabId, computeTopLine(gv.view))
+        if (scrollListeners.size > 0) {
+          const line = computeTopLineFraction(gv.view)
+          const atEnd = atScrollEnd(gv.view)
+          for (const listener of scrollListeners) listener(gv.tabId, line, atEnd)
+        }
+      }
       handlers.onScroll()
     },
     view: new EditorView({

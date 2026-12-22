@@ -373,6 +373,7 @@ describe('showTabMenu', () => {
       hasOthers: true,
       hasRight: false,
       hasSaved: true,
+      hasPath: true,
       isFile: true,
       canCompare: false
     })
@@ -382,6 +383,7 @@ describe('showTabMenu', () => {
       hasOthers: true,
       hasRight: true,
       hasSaved: false,
+      hasPath: true,
       isFile: true,
       canCompare: true
     })
@@ -415,6 +417,12 @@ describe('showTabMenu', () => {
     showContextMenu.mockResolvedValue('copyPath')
     await showTabMenu(idOf('/r/b.ts'))
     expect(api.fs.copyPath).toHaveBeenCalledWith('/r/b.ts')
+  })
+
+  it('copyRelativePath copies the tab path relative to the root', async () => {
+    showContextMenu.mockResolvedValue('copyRelativePath')
+    await showTabMenu(idOf('/r/b.ts'))
+    expect(api.fs.copyPath).toHaveBeenCalledWith('b.ts')
   })
 
   it('reveal shows the explorer', async () => {

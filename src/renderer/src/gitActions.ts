@@ -17,7 +17,6 @@ import { requestOnce } from './requests'
 import { requireRepo } from './gitRepo'
 import { refreshBaselines, startGitBaselineReactions } from './gitBaselineActions'
 import { refreshStashes, startGitHistoryReactions, syncHistory } from './gitHistoryActions'
-import { startGitBlameReactions } from './gitBlameActions'
 
 const api = window.api
 
@@ -39,6 +38,14 @@ let gitInFlight: Promise<void> | null = null
 let gitRerun = false
 // Another `refreshGit` changes `gitRerun` during the `await`: read via a function, TS does not narrow it to `false`.
 const rerunRequested = (): boolean => gitRerun
+
+const refreshListeners = new Set<() => void>()
+
+/** Runs `listener` after every status refresh of a repository (the commit graph reloads from it). */
+export function onGitRefreshed(listener: () => void): () => void {
+  refreshListeners.add(listener)
+  return () => void refreshListeners.delete(listener)
+}
 
 export function refreshGit(): Promise<void> {
   if (gitInFlight) {
@@ -71,6 +78,7 @@ async function refreshGitOnce(): Promise<void> {
         void refreshStashes()
         void syncHistory()
         void refreshLastCommit(root)
+        for (const listener of refreshListeners) listener()
       } else {
         lastCommitSeq.invalidate()
         set({ stashes: [], gitHistory: null, lastCommit: null })
@@ -146,7 +154,7 @@ async function withGit<T>(fn: (root: string) => Promise<T>): Promise<{ value: T 
   }
 }
 
-async function runGit(fn: (root: string) => Promise<unknown>, success?: string): Promise<boolean> {
+export async function runGit(fn: (root: string) => Promise<unknown>, success?: string): Promise<boolean> {
   const done = await withGit(fn)
   if (done && success) notify(success, 'info')
   return !!done
@@ -264,8 +272,9 @@ export async function checkoutBranch(name: string, remote: boolean): Promise<boo
   return ok
 }
 
-export function createBranch(name: string): Promise<boolean> {
-  return runGit((r) => api.git.createBranch(r, name.trim()), t().git.actions.branchCreated(name.trim()))
+/** Creates and switches to the branch, from HEAD or from the commit `startPoint`. */
+export function createBranch(name: string, startPoint?: string): Promise<boolean> {
+  return runGit((r) => api.git.createBranch(r, name.trim(), startPoint), t().git.actions.branchCreated(name.trim()))
 }
 
 // ----- Commit -----
@@ -408,6 +417,5 @@ export function startGitReactions(): () => void {
   const scope = createReactionScope()
   scope.add(startGitHistoryReactions())
   scope.add(startGitBaselineReactions())
-  scope.add(startGitBlameReactions())
   return scope.stop
 }

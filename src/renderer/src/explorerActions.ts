@@ -15,11 +15,14 @@ import {
 } from './lib/explorerSelection'
 import { removeTabs } from './lib/editorGroups'
 import { createLatestByKey } from './lib/latest'
-import { get, enterSeq, onRootChange, set, commitGroups, groupsState } from './store'
+import { get, enterSeq, onRootChange, set, commitGroups, groupsState, subscribeDiff } from './store'
+import { shallow } from 'zustand/shallow'
+import { createReactionScope } from './lib/reactions'
 import { requestOnce } from './requests'
 import type { ExplorerEdit } from './types/explorer'
 import { isForeignDiff } from './lib/tabSelectors'
-import type { FileTab } from './types/tabs'
+import type { FileTab, Tab } from './types/tabs'
+import { findActiveTab } from './lib/findActiveTab'
 import { setRecentFiles } from './recentActions'
 import { beginDiskRead, markDeleted } from './diskSync'
 
@@ -29,7 +32,33 @@ const api = window.api
 const dirReads = createLatestByKey<string>()
 
 export function startExplorerReactions(): () => void {
-  return onRootChange(() => dirReads.clear())
+  const scope = createReactionScope()
+  scope.add(onRootChange(() => dirReads.clear()))
+  scope.add(
+    subscribeDiff(
+      (s) => ({ path: s.settings['explorer.autoReveal'] ? activeFilePath(s) : null, root: s.root }),
+      (next) => {
+        if (next.path) void followActiveFile(next.path)
+      },
+      shallow
+    )
+  )
+  return scope.stop
+}
+
+function activeFilePath(s: { tabs: readonly Tab[]; activeTabId: string | null }): string | null {
+  const tab = findActiveTab(s)
+  return tab?.kind === 'file' ? tab.path : null
+}
+
+// Selects without opening the sidebar or moving focus; a newer tab or folder wins over a slow reveal.
+async function followActiveFile(path: string): Promise<void> {
+  const { root } = get()
+  if (!root || !isInside(root, path)) return
+  const isCurrent = (): boolean => get().root === root && activeFilePath(get()) === path
+  await revealInExplorer(path, isCurrent)
+  if (!isCurrent()) return
+  setExplorerSelected(path)
 }
 
 export async function loadDir(dir: string): Promise<void> {
@@ -57,6 +86,7 @@ export async function loadDir(dir: string): Promise<void> {
 
 export async function toggleDir(dir: string, open?: boolean): Promise<void> {
   const next = open ?? !get().expanded[dir]
+  if (!!get().expanded[dir] === next && (!next || get().dirs[dir])) return
   if (!next) applySelection(hideInside(currentSelection(), dir))
   set((s) => ({ expanded: { ...s.expanded, [dir]: next } }))
   if (next && !get().dirs[dir]) await loadDir(dir)
@@ -146,7 +176,9 @@ export function handleRenamed(from: string, to: string): void {
   set((s) => ({
     // A commit diff is immutable: its path is the commit's, not the working file's.
     tabs: s.tabs.map((t) =>
-      isInside(from, t.path) && !isForeignDiff(t) ? { ...t, path: replacePrefix(t.path, from, to) } : t
+      t.path !== undefined && isInside(from, t.path) && !isForeignDiff(t)
+        ? { ...t, path: replacePrefix(t.path, from, to) }
+        : t
     )
   }))
   applySelection(rebaseSelection(currentSelection(), from, to))
@@ -159,7 +191,7 @@ export function handleRenamed(from: string, to: string): void {
  * the file), so no work is lost.
  */
 export function handleRemoved(path: string): void {
-  const inside = get().tabs.filter((t) => isInside(path, t.path) && !isForeignDiff(t))
+  const inside = get().tabs.filter((t) => t.path !== undefined && isInside(path, t.path) && !isForeignDiff(t))
   const keep = inside.filter((t): t is FileTab => t.kind === 'file' && t.dirty)
   const closing = new Set(inside.filter((t) => !keep.includes(t as FileTab)).map((t) => t.id))
   commitGroups(removeTabs(groupsState(), closing))
@@ -171,7 +203,8 @@ export function handleRemoved(path: string): void {
   setRecentFiles(forgetRecent(get().recentFiles, path))
 }
 
-export async function revealInExplorer(path: string): Promise<void> {
+/** `isCurrent` lets a caller drop the reveal once the context it started for is gone (checked after every await). */
+export async function revealInExplorer(path: string, isCurrent: () => boolean = () => true): Promise<void> {
   const { root } = get()
   if (!root || !isInside(root, path)) return
   const chain: string[] = []
@@ -183,7 +216,8 @@ export async function revealInExplorer(path: string): Promise<void> {
   for (const dir of chain) {
     await toggleDir(dir, true)
     // The folder changed meanwhile: the path no longer exists in the tree.
-    if (get().root !== root || !enterSeq.isCurrent(seq)) return
+    if (get().root !== root || !enterSeq.isCurrent(seq) || !isCurrent()) return
   }
+  if (!isCurrent()) return
   requestOnce('explorerReveal', { path })
 }

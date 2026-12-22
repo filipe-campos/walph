@@ -36,6 +36,7 @@ import {
 // Diff (@codemirror/merge), Markdown preview and image viewer only load when the first tab of that kind opens.
 const DiffEditor = lazy(() => import('./DiffEditor').then((m) => ({ default: m.DiffEditor })))
 const MarkdownPreview = lazy(() => import('./MarkdownPreview').then((m) => ({ default: m.MarkdownPreview })))
+const GitGraphView = lazy(() => import('../git/GitGraphView').then((m) => ({ default: m.GitGraphView })))
 const ImageViewer = lazy(() => import('./ImageViewer').then((m) => ({ default: m.ImageViewer })))
 
 // Own type in the drag: dropping an OS file or arbitrary text on the bar reorders nothing. The source group
@@ -109,15 +110,17 @@ const TabItem = memo(function TabItem({
       tabIndex={active ? 0 : -1}
       className={classes.filter(Boolean).join(' ')}
       title={
-        deleted
-          ? t.editor.tabs.deletedTitle(tab.path)
-          : commit
-            ? t.editor.tabs.commitTitle(tab.path, commit.hash.slice(0, 7))
-            : compare
-              ? t.editor.diff.compareFiles(compare.left.path, compare.right.path)
-              : tab.kind === 'markdownPreview'
-                ? t.editor.tabs.previewTitle(tab.path)
-                : tab.path
+        tab.kind === 'gitGraph'
+          ? t.git.graph.title
+          : deleted
+            ? t.editor.tabs.deletedTitle(tab.path)
+            : commit
+              ? t.editor.tabs.commitTitle(tab.path, commit.hash.slice(0, 7))
+              : compare
+                ? t.editor.diff.compareFiles(compare.left.path, compare.right.path)
+                : tab.kind === 'markdownPreview'
+                  ? t.editor.tabs.previewTitle(tab.path)
+                  : tab.path
       }
       draggable
       onClick={() => activateTab(tab.id, groupId)}
@@ -150,7 +153,9 @@ const TabItem = memo(function TabItem({
         onDragEnd()
       }}
     >
-      {tab.kind === 'diff' ? (
+      {tab.kind === 'gitGraph' ? (
+        <Icon name="branch" className="tab-icon" />
+      ) : tab.kind === 'diff' ? (
         <Icon name="diff" className="tab-icon" />
       ) : tab.kind === 'markdownPreview' ? (
         <Icon name="markdown" className="tab-icon" />
@@ -158,11 +163,13 @@ const TabItem = memo(function TabItem({
         <FileIcon name={tab.path} className="tab-icon" />
       )}
       <span className="tab-label">
-        {tab.kind === 'markdownPreview'
-          ? t.editor.tabs.previewLabel(basename(tab.path))
-          : compare
-            ? t.editor.diff.compareFiles(sideName(compare.left), sideName(compare.right))
-            : basename(tab.path)}
+        {tab.kind === 'gitGraph'
+          ? t.git.graph.title
+          : tab.kind === 'markdownPreview'
+            ? t.editor.tabs.previewLabel(basename(tab.path))
+            : compare
+              ? t.editor.diff.compareFiles(sideName(compare.left), sideName(compare.right))
+              : basename(tab.path)}
         {tab.kind === 'diff' && !compare && (
           <span className="muted">
             {' '}
@@ -373,7 +380,13 @@ export function EditorGroup({ groupId, last }: { groupId: string; last: boolean 
       <div
         id={editorPanelId(groupId)}
         role="tabpanel"
-        aria-label={activeTab ? basename(activeTab.path) : t.editor.tabs.editorLabel}
+        aria-label={
+          activeTab?.kind === 'gitGraph'
+            ? t.git.graph.title
+            : activeTab
+              ? basename(activeTab.path)
+              : t.editor.tabs.editorLabel
+        }
         className={`editor-content${bodyDrop ? ` drop-target drop-${bodyDrop}` : ''}`}
         onDragOverCapture={(e) => {
           if (!e.dataTransfer.types.includes(TAB_DRAG_TYPE)) return
@@ -408,6 +421,11 @@ export function EditorGroup({ groupId, last }: { groupId: string; last: boolean 
         {activeTab?.kind === 'markdownPreview' && (
           <Suspense fallback={null}>
             <MarkdownPreview key={activeTab.id} tab={activeTab} />
+          </Suspense>
+        )}
+        {activeTab?.kind === 'gitGraph' && (
+          <Suspense fallback={null}>
+            <GitGraphView key={activeTab.id} />
           </Suspense>
         )}
         {activeTab?.kind === 'image' && (

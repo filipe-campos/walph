@@ -139,9 +139,11 @@ function renderSvg(source: string, theme: DiagramTheme): Promise<Rendered> {
   return promise
 }
 
-function diagramBox(source: string, theme: DiagramTheme): HTMLDivElement {
+function diagramBox(target: HTMLElement, source: string, theme: DiagramTheme): HTMLDivElement {
   const box = document.createElement('div')
   box.className = 'md-diagram'
+  const line = target.getAttribute('data-source-line')
+  if (line !== null) box.setAttribute('data-source-line', line)
   // Kept to redraw when the theme changes, already without the original code block.
   box.dataset.diagramSource = source
   box.dataset.diagramTheme = theme
@@ -149,13 +151,13 @@ function diagramBox(source: string, theme: DiagramTheme): HTMLDivElement {
 }
 
 function showSvg(target: HTMLElement, source: string, theme: DiagramTheme, rendered: Rendered): void {
-  const box = diagramBox(source, theme)
+  const box = diagramBox(target, source, theme)
   box.innerHTML = rendered.svg.replaceAll(rendered.id, `${rendered.id}-${nextInsert++}`)
   target.replaceWith(box)
 }
 
 function showError(target: HTMLElement, source: string, theme: DiagramTheme, err: unknown): void {
-  const box = diagramBox(source, theme)
+  const box = diagramBox(target, source, theme)
   box.classList.add('md-diagram-error')
   box.setAttribute('role', 'alert')
   const title = document.createElement('div')

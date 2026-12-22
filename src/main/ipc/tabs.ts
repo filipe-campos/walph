@@ -11,6 +11,7 @@ function parseOptions(value: unknown): TabMenuOptions {
     hasOthers: bool(o.hasOthers),
     hasRight: bool(o.hasRight),
     hasSaved: bool(o.hasSaved),
+    hasPath: bool(o.hasPath),
     isFile: bool(o.isFile),
     canCompare: bool(o.canCompare)
   }
@@ -31,14 +32,20 @@ export function registerTabsHandlers(): void {
           }
         ] as const)
       : []
+    const pathItems = options.hasPath
+      ? ([
+          { type: 'separator' },
+          { label: app.tabMenu.copyPath, value: 'copyPath' },
+          { label: app.tabMenu.copyRelativePath, value: 'copyRelativePath' },
+          { label: app.tabMenu.reveal, value: 'reveal' }
+        ] as const)
+      : []
     return popupChoice<TabAction>(e.sender, [
       { label: common.close, value: 'close' },
       { label: app.tabMenu.closeOthers, enabled: options.hasOthers, value: 'closeOthers' },
       { label: app.tabMenu.closeRight, enabled: options.hasRight, value: 'closeRight' },
       { label: app.tabMenu.closeSaved, enabled: options.hasSaved, value: 'closeSaved' },
-      { type: 'separator' },
-      { label: app.tabMenu.copyPath, value: 'copyPath' },
-      { label: app.tabMenu.reveal, value: 'reveal' },
+      ...pathItems,
       ...compare
     ])
   })

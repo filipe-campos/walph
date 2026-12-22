@@ -4,6 +4,28 @@ import { classifyGitError, isPathNotInRef } from './gitErrors'
 const AUTH_MESSAGE =
   'Falha de autenticação no remoto. Configure as credenciais pelo terminal integrado (ex.: rode `git push` lá) e tente de novo.'
 
+describe('classifyGitError cherry-pick and revert', () => {
+  it('a dirty file named after a conflict gives the overwrite message, not the conflict one', () => {
+    const raw =
+      'error: Your local changes to the following files would be overwritten by cherry-pick:\n\tconflictResolver.ts\nhint: Commit your changes or stash them to proceed.'
+    expect(classifyGitError(raw, 'cherryPick')).toMatch(/alterações locais/)
+    expect(classifyGitError(raw, 'revert')).toMatch(/alterações locais/)
+  })
+
+  it('a conflicting commit whose subject looks like an auth error is still a conflict', () => {
+    const raw = 'error: could not apply 1a2b3c4... repository not found\nhint: After resolving the conflicts'
+    expect(classifyGitError(raw, 'cherryPick')).toMatch(/Conflitos ao aplicar o cherry-pick/)
+    expect(classifyGitError('error: could not revert 1a2b3c4... x\n', 'revert')).toMatch(/Conflitos ao reverter/)
+    expect(classifyGitError('CONFLICT (content): Merge conflict in a.ts', 'cherryPick')).toMatch(/Conflitos/)
+  })
+
+  it('does not treat a file or subject mentioning conflict as one', () => {
+    expect(classifyGitError('fatal: bad revision conflict-notes', 'cherryPick')).toBe(
+      'fatal: bad revision conflict-notes'
+    )
+  })
+})
+
 describe('classifyGitError', () => {
   it.each([
     "fatal: could not read Username for 'https://github.com': terminal prompts disabled",

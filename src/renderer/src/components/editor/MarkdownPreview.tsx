@@ -15,7 +15,8 @@ import {
 } from '../../lib/markdownPreview'
 import { basename } from '../../lib/path'
 import { hasDocument, subscribeDocChanges } from './documentState'
-import { currentState } from './groupViews'
+import { currentState, scrollTabToLine, subscribeScroll, topLineOf } from './groupViews'
+import { lineToOffset, monotonicAnchors, offsetToLine, type ScrollAnchor } from '../../lib/scrollSync'
 import { knownImage, openLinkedFile, readCachedImage, readSourceText } from '../../fileViewActions'
 import { useT } from '../../i18n'
 import type { Messages } from '@shared/i18n'
@@ -71,6 +72,19 @@ function loadImages(root: HTMLElement, mdPath: string, t: Messages): void {
   }
 }
 
+/** Source line → pixel offset pairs, measured now: diagrams and images change the heights after the render. */
+function measureAnchors(root: HTMLElement, body: HTMLElement, sourceLines: number): ScrollAnchor[] {
+  const origin = root.getBoundingClientRect().top - root.scrollTop
+  const anchors = [...body.querySelectorAll<HTMLElement>(':scope > [data-source-line]')].map((el) => ({
+    line: Number(el.getAttribute('data-source-line')),
+    top: el.getBoundingClientRect().top - origin
+  }))
+  const maxTop = Math.max(root.scrollHeight - root.clientHeight, anchors.at(-1)?.top ?? 0)
+  return monotonicAnchors([...anchors, { line: sourceLines + 1, top: maxTop }])
+}
+
+const atBottom = (el: HTMLElement): boolean => el.scrollHeight - el.clientHeight - el.scrollTop <= 2
+
 type Source = { key: string; text: string } | { key: string; error: string }
 
 /**
@@ -88,6 +102,10 @@ export function MarkdownPreview({ tab }: { tab: MarkdownPreviewTab }) {
   const key = `${tab.id}|${tab.path}|${sourceId ?? ''}`
   const [source, setSource] = useState<Source | null>(null)
   const current = source?.key === key ? source : null
+  // Set while the preview is scrolled by the editor, so that its own scroll event is not sent back.
+  const echo = useRef(false)
+  // Measured anchors; dropped whenever the layout can have changed (render, resize, image load, diagram).
+  const anchorsRef = useRef<{ lines: number; anchors: ScrollAnchor[] } | null>(null)
   const scheduleRef = useRef<((delay: number) => void) | null>(null)
   // The watcher notifies by path (`fileRevs`); only applies to a source that is not loaded in the editor.
   const diskRev = useStore((s) => s.fileRevs[tab.path] ?? 0)
@@ -134,6 +152,7 @@ export function MarkdownPreview({ tab }: { tab: MarkdownPreviewTab }) {
   }, [diskRev, sourceId])
 
   const text = current && 'text' in current ? current.text : null
+  const failed = !!current && 'error' in current
   // marked/dompurify load on the first preview; until then the body stays empty.
   const [libsReady, setLibsReady] = useState(() => !!markdownLibs())
   useEffect(() => {
@@ -146,21 +165,92 @@ export function MarkdownPreview({ tab }: { tab: MarkdownPreviewTab }) {
       on = false
     }
   }, [libsReady])
+  const sourceLines = useCallback((id: string): number => currentState(id)?.doc.lines ?? 1, [])
+
+  const anchorsFor = useCallback(
+    (id: string): ScrollAnchor[] => {
+      const root = rootRef.current
+      const body = bodyRef.current
+      if (!root || !body) return []
+      const lines = sourceLines(id)
+      if (anchorsRef.current?.lines !== lines) anchorsRef.current = null
+      anchorsRef.current ??= { lines, anchors: measureAnchors(root, body, lines) }
+      return anchorsRef.current.anchors
+    },
+    [sourceLines]
+  )
+
+  useEffect(() => {
+    const root = rootRef.current
+    const body = bodyRef.current
+    if (!root || !body) return
+    const invalidate = (): void => {
+      anchorsRef.current = null
+    }
+    const observer = new ResizeObserver(invalidate)
+    observer.observe(root)
+    observer.observe(body)
+    // `load` does not bubble: captured on the way down.
+    body.addEventListener('load', invalidate, true)
+    return () => {
+      observer.disconnect()
+      body.removeEventListener('load', invalidate, true)
+    }
+  }, [failed])
+
+  const followEditor = useCallback(
+    (id: string, line: number, atEnd: boolean): void => {
+      const root = rootRef.current
+      if (!root) return
+      const target = atEnd ? root.scrollHeight - root.clientHeight : lineToOffset(anchorsFor(id), line)
+      if (Math.abs(root.scrollTop - target) < 1) return
+      echo.current = true
+      root.scrollTop = target
+      // The scroll event of this assignment runs before the next frame's callbacks.
+      requestAnimationFrame(() => (echo.current = false))
+    },
+    [anchorsFor]
+  )
+
+  useEffect(() => {
+    if (!sourceId) return
+    return subscribeScroll((id, line, atEnd) => id === sourceId && followEditor(id, line, atEnd))
+  }, [sourceId, followEditor])
+
+  const scrollFrame = useRef(0)
+  useEffect(() => () => cancelAnimationFrame(scrollFrame.current), [])
+  const onPreviewScroll = (): void => {
+    if (echo.current || !sourceId || scrollFrame.current) return
+    scrollFrame.current = requestAnimationFrame(() => {
+      scrollFrame.current = 0
+      const root = rootRef.current
+      if (!root || echo.current) return
+      const line = offsetToLine(anchorsFor(sourceId), root.scrollTop)
+      scrollTabToLine(sourceId, line, atBottom(root))
+    })
+  }
+
   useEffect(() => {
     const body = bodyRef.current
     const root = rootRef.current
     if (!body || !root || text === null || !libsReady) return
     // Re-rendering replaces the content: keeps where the user was reading.
     const scrollTop = root.scrollTop
+    anchorsRef.current = null
     body.innerHTML = renderMarkdownHtml(text)
     assignHeadingSlugs(body)
     highlightCodeBlocks(body)
-    void renderDiagrams(body, findTheme(themeName).kind)
+    void renderDiagrams(body, findTheme(themeName).kind).then(() => {
+      anchorsRef.current = null
+    })
     loadImages(body, tab.path, t)
     root.scrollTop = scrollTop
+    // The new blocks have other heights: line the preview up with the editor again.
+    const editorLine = sourceId ? topLineOf(sourceId) : null
+    if (sourceId && editorLine !== null) followEditor(sourceId, editorLine, false)
     // Theme and language enter as dependencies: the highlight colors and the image placeholders come from them at paint
     // time.
-  }, [text, tab.path, themeName, libsReady, t])
+  }, [text, tab.path, themeName, libsReady, t, sourceId, followEditor])
 
   const follow = useCallback(
     (link: Element): void => {
@@ -188,6 +278,7 @@ export function MarkdownPreview({ tab }: { tab: MarkdownPreviewTab }) {
       // Focusable by click (not by Tab): gives the `markdownPreviewFocus` context and keyboard scrolling.
       tabIndex={-1}
       role="document"
+      onScroll={onPreviewScroll}
       aria-label={t.editor.tabs.previewTitle(basename(tab.path))}
       onClick={(e) => {
         const link = (e.target as Element).closest('a[data-raw-href]')
@@ -203,7 +294,7 @@ export function MarkdownPreview({ tab }: { tab: MarkdownPreviewTab }) {
         follow(link)
       }}
     >
-      {current && 'error' in current ? (
+      {failed ? (
         <div className="editor-message">
           <i className="codicon codicon-warning" /> {current.error}
         </div>

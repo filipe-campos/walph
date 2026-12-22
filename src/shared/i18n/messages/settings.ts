@@ -46,6 +46,10 @@ export const settings = defineMessages({
         label: 'Breadcrumbs',
         description: 'Mostra acima do editor o caminho do arquivo e o símbolo onde está o cursor.'
       },
+      'explorer.autoReveal': {
+        label: 'Revelar arquivo ativo no explorador',
+        description: 'Seleciona no explorador o arquivo da aba ativa e expande as pastas que o contêm.'
+      },
       'editor.codeLens': {
         label: 'Code lens',
         description:
@@ -451,6 +455,10 @@ export const settings = defineMessages({
       'breadcrumbs.enabled': {
         label: 'Breadcrumbs',
         description: 'Shows the file path and the symbol at the cursor above the editor.'
+      },
+      'explorer.autoReveal': {
+        label: 'Auto Reveal Active File',
+        description: 'Selects the active tab file in the explorer and expands the folders that contain it.'
       },
       'editor.codeLens': {
         label: 'Code lens',
@@ -859,6 +867,11 @@ export const settings = defineMessages({
       'breadcrumbs.enabled': {
         label: 'Rutas de navegación',
         description: 'Muestra arriba del editor la ruta del archivo y el símbolo donde está el cursor.'
+      },
+      'explorer.autoReveal': {
+        label: 'Revelar archivo activo',
+        description:
+          'Selecciona en el explorador el archivo de la pestaña activa y expande las carpetas que lo contienen.'
       },
       'editor.codeLens': {
         label: 'Code lens',

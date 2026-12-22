@@ -82,8 +82,8 @@ export interface TabViewState {
 
 export interface SessionSourceTab {
   id: string
-  kind: 'file' | 'diff' | 'markdownPreview' | 'image'
-  path: string
+  kind: 'file' | 'diff' | 'markdownPreview' | 'image' | 'gitGraph'
+  path?: string | undefined
   preview?: boolean
   /** Only the encoding chosen by the user goes into the session. */
   encoding?: TextEncoding | null
@@ -131,7 +131,7 @@ export interface SessionSource {
 
 /** The tab as the session keeps it; `null` for those that do not come back (commit diff, Claude proposal). */
 export function toSessionTab(t: SessionSourceTab, viewOf: SessionSource['viewOf']): SessionTab | null {
-  if (t.commit || t.proposal || t.compare || t.mergeCompare) return null
+  if (t.commit || t.proposal || t.compare || t.mergeCompare || t.path === undefined) return null
   if (t.kind === 'diff') return { kind: 'diff', path: t.path, staged: !!t.staged }
   if (t.kind === 'markdownPreview') return { kind: 'markdownPreview', path: t.path }
   if (t.kind === 'image') return { kind: 'image', path: t.path }
@@ -287,21 +287,23 @@ export function planSession(session: WorkspaceSession, exists: boolean[]): Sessi
 /** The minimum of a tab that the merge needs to know whether two are the same. */
 export interface MergeableTab {
   id: string
-  kind: 'file' | 'diff' | 'markdownPreview' | 'image'
-  path: string
+  kind: 'file' | 'diff' | 'markdownPreview' | 'image' | 'gitGraph'
+  path?: string | undefined
   staged?: boolean
   commit?: { hash: string }
 }
 
 /** Identity of a tab in the restore: a restored one that repeats an already open one is dropped. */
 export function restoredTabKey(t: MergeableTab): string {
-  return t.kind === 'diff'
-    ? `diff:${t.commit?.hash ?? ''}:${t.staged}:${t.path}`
-    : t.kind === 'markdownPreview'
-      ? `preview:${t.path}`
-      : t.kind === 'image'
-        ? `image:${t.path}`
-        : `file:${t.path}`
+  return t.kind === 'gitGraph'
+    ? 'gitGraph'
+    : t.kind === 'diff'
+      ? `diff:${t.commit?.hash ?? ''}:${t.staged}:${t.path}`
+      : t.kind === 'markdownPreview'
+        ? `preview:${t.path}`
+        : t.kind === 'image'
+          ? `image:${t.path}`
+          : `file:${t.path}`
 }
 
 export interface MergeRestoredInput<T extends MergeableTab> {

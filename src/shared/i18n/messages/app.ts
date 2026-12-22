@@ -48,6 +48,7 @@ export const app = defineMessages({
       closeRight: 'Fechar à Direita',
       closeSaved: 'Fechar Salvas',
       copyPath: 'Copiar Caminho',
+      copyRelativePath: 'Copiar Caminho Relativo',
       reveal: 'Revelar no Explorador'
     },
     workspaceMenu: {
@@ -274,6 +275,7 @@ export const app = defineMessages({
       closeRight: 'Close to the Right',
       closeSaved: 'Close Saved',
       copyPath: 'Copy Path',
+      copyRelativePath: 'Copy Relative Path',
       reveal: 'Reveal in Explorer View'
     },
     workspaceMenu: {
@@ -500,6 +502,7 @@ export const app = defineMessages({
       closeRight: 'Cerrar a la derecha',
       closeSaved: 'Cerrar guardadas',
       copyPath: 'Copiar ruta',
+      copyRelativePath: 'Copiar ruta relativa',
       reveal: 'Mostrar en el Explorador'
     },
     workspaceMenu: {

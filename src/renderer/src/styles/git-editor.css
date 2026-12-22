@@ -105,6 +105,7 @@
 
 /* Blame at the end of the cursor line. */
 .cm-blame-inline {
+  position: absolute;
   margin-left: 3ch;
   color: var(--ink-faint);
   font-family: var(--font-sans);

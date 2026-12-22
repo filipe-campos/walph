@@ -4,8 +4,10 @@ import { isTextEncoding } from '../fs/encoding'
 import type { CloneUrlCheck, TextEncoding } from '@shared/types'
 import { t } from '@shared/i18n'
 import { cancelClone, clone, hasClone, validateCloneUrl } from '../git/clone'
-import { branches, checkout, createBranch } from '../git/ops/branches'
-import { commit, commitDiff, commitFiles, lastCommitMessage, log, undoLastCommit } from '../git/ops/history'
+import { showGraphMenu } from '../git/graphMenu'
+import { branches, checkout, checkoutDetached, createBranch } from '../git/ops/branches'
+import { cherryPick, revert } from '../git/ops/commitActions'
+import { commit, commitDiff, commitFiles, graphLog, lastCommitMessage, log, undoLastCommit } from '../git/ops/history'
 import { blame } from '../git/ops/blame'
 import { abortOperation } from '../git/ops/operation'
 import { stageRanges, unstageRanges } from '../git/ops/ranges'
@@ -52,7 +54,18 @@ export function registerGitHandlers(): void {
   handle('git:checkout', (e, root: unknown, name: unknown, remote: unknown) =>
     checkout(e.sender, ownRoot(e.sender, root), name, remote)
   )
-  handle('git:createBranch', (e, root: unknown, name: unknown) => createBranch(e.sender, ownRoot(e.sender, root), name))
+  handle('git:createBranch', (e, root: unknown, name: unknown, startPoint?: unknown) =>
+    createBranch(e.sender, ownRoot(e.sender, root), name, startPoint)
+  )
+  handle('git:checkoutDetached', (e, root: unknown, hash: unknown) =>
+    checkoutDetached(e.sender, ownRoot(e.sender, root), hash)
+  )
+  handle('git:cherryPick', (e, root: unknown, hash: unknown) => cherryPick(e.sender, ownRoot(e.sender, root), hash))
+  handle('git:revert', (e, root: unknown, hash: unknown) => revert(e.sender, ownRoot(e.sender, root), hash))
+  handle('git:graphContextMenu', (e, options: unknown) => showGraphMenu(e.sender, options))
+  handle('git:graphLog', (e, root: unknown, skip: unknown, limit: unknown) =>
+    graphLog(ownRoot(e.sender, root), skip, limit)
+  )
   handle('git:log', (e, root: unknown, skip: unknown, limit: unknown) => log(ownRoot(e.sender, root), skip, limit))
   handle('git:commitFiles', (e, root: unknown, hash: unknown) => commitFiles(ownRoot(e.sender, root), hash))
   handle('git:commitDiff', (e, root: unknown, hash: unknown, file: unknown) =>

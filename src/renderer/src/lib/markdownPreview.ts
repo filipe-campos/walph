@@ -4,8 +4,9 @@
 // forms, styles or `on*`, and nothing navigates the window or loads anything by itself: `href`/`src` become
 // `data-raw-*` attributes and the component decides what to open, with the help of the pure functions below.
 import type DOMPurify from 'dompurify'
+import type { Token, TokensList } from 'marked'
 import { sepOf } from './path'
-import { markdownLibs } from './markdownLibs'
+import { lastParsedTokens, markdownLibs } from './markdownLibs'
 import { isKatexClass, isKatexStyle } from './markdownKatex'
 
 const SCHEME = /^([a-zA-Z][a-zA-Z0-9+.-]*):/
@@ -223,6 +224,16 @@ export function renderMarkdownHtml(source: string): string {
   // Libraries still loading: the component repeats the render when `loadMarkdownLibs` resolves.
   if (!libs) return ''
   const html = libs.preview.parse(source, { async: false, gfm: true })
+  const fragment = sanitizeToFragment(libs, html)
+  stampSourceLines(libs, fragment)
+  const holder = document.createElement('div')
+  holder.append(fragment)
+  return holder.innerHTML
+}
+
+type Libs = NonNullable<ReturnType<typeof markdownLibs>>
+
+function sanitizeToFragment(libs: Libs, html: string): DocumentFragment {
   const fragment = sanitizer(libs.DOMPurify).sanitize(html, {
     USE_PROFILES: { html: true },
     // `svg` only for the KaTeX radicals and arrows; whatever comes outside `.katex` goes right below.
@@ -273,7 +284,69 @@ export function renderMarkdownHtml(source: string): string {
     ALLOW_ARIA_ATTR: false
   })
   for (const el of fragment.querySelectorAll('svg')) if (!el.closest('.katex')) el.remove()
-  const holder = document.createElement('div')
-  holder.append(fragment)
-  return holder.innerHTML
+  return fragment
+}
+
+// Top-level tokens that always render exactly one element (or none): everything else is measured.
+const ONE_ELEMENT = new Set([
+  'paragraph',
+  'heading',
+  'code',
+  'hr',
+  'list',
+  'table',
+  'blockquote',
+  'alert',
+  'blockKatex'
+])
+// `footnotes` is lexed first but its section is rendered after the last block.
+const NO_ELEMENT = new Set(['space', 'def', 'footnotes'])
+
+// Raw HTML blocks are the only token whose element count needs a sanitizer pass and does not depend on the rest of the
+// document, so the count is remembered across renders (typing re-renders on every pause).
+const HTML_COUNT_MAX = 200
+const htmlCounts = new Map<string, number>()
+
+/**
+ * Top-level elements produced by one token, counted on the sanitized output so removed markup does not shift the
+ * mapping; `null` if the token cannot be rendered alone.
+ */
+function elementsOf(libs: Libs, token: Token, links: TokensList['links']): number | null {
+  if (NO_ELEMENT.has(token.type)) return 0
+  if (ONE_ELEMENT.has(token.type)) return 1
+  const cached = token.type === 'html' ? htmlCounts.get(token.raw) : undefined
+  if (cached !== undefined) return cached
+  try {
+    const alone = Object.assign([token], { links })
+    const count = sanitizeToFragment(libs, libs.preview.parser(alone)).childElementCount
+    if (token.type === 'html') {
+      if (htmlCounts.size >= HTML_COUNT_MAX) htmlCounts.delete(htmlCounts.keys().next().value ?? '')
+      htmlCounts.set(token.raw, count)
+    }
+    return count
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Stamps `data-source-line` (1-based line where the block starts) on the top-level blocks. It runs after the
+ * sanitizer, so the author's HTML cannot forge it. A mapping that does not add up is dropped: no sync beats a wrong one.
+ */
+function stampSourceLines(libs: Libs, fragment: DocumentFragment): void {
+  const tokens = lastParsedTokens()
+  if (!tokens) return
+  const starts: number[] = []
+  let line = 1
+  for (const token of tokens) {
+    const count = elementsOf(libs, token, tokens.links)
+    if (count === null) return
+    for (let i = 0; i < count; i++) starts.push(line)
+    for (const ch of token.raw) if (ch === '\n') line++
+  }
+  const blocks = [...fragment.children]
+  const trailing = blocks.at(-1)?.matches('section.footnotes') ? 1 : 0
+  if (starts.length !== blocks.length - trailing) return
+  starts.forEach((start, i) => blocks[i]?.setAttribute('data-source-line', String(start)))
+  if (trailing) blocks.at(-1)?.setAttribute('data-source-line', String(line))
 }

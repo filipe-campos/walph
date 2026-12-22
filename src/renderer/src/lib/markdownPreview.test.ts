@@ -271,3 +271,37 @@ describe('renderMarkdownHtml: KaTeX, alerts and footnotes', () => {
     expect(findAnchorTarget(el, back.getAttribute('data-raw-href')!.slice(1))?.tagName).toBe('A')
   })
 })
+
+describe('renderMarkdownHtml: source lines', () => {
+  const lines = (md: string): [string, string | null][] =>
+    [...dom(md).children].map((el) => [el.tagName, el.getAttribute('data-source-line')])
+
+  it('stamps the starting line of each top-level block', () => {
+    expect(lines('# Title\n\ntext\nmore\n\n- a\n- b\n\n```js\ncode\n```\n\n> quote')).toEqual([
+      ['H1', '1'],
+      ['P', '3'],
+      ['UL', '6'],
+      ['PRE', '9'],
+      ['BLOCKQUOTE', '13']
+    ])
+  })
+
+  it('keeps raw HTML blocks and reference definitions aligned', () => {
+    const md = '[ref]: https://x.test\n\n<div>a</div>\n<div>b</div>\n\n[go][ref]'
+    expect(lines(md)).toEqual([
+      ['DIV', '3'],
+      ['DIV', '3'],
+      ['P', '6']
+    ])
+  })
+
+  it('does not let the document forge data-source-line', () => {
+    const el = dom('<p data-source-line="99">a</p>\n\nb')
+    expect([...el.children].map((c) => c.getAttribute('data-source-line'))).toEqual(['1', '3'])
+  })
+
+  it('stamps the footnotes section', () => {
+    const el = dom('text[^1]\n\n[^1]: note')
+    expect(el.querySelector('section.footnotes')?.hasAttribute('data-source-line')).toBe(true)
+  })
+})

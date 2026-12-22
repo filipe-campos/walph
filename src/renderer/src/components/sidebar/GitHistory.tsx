@@ -1,9 +1,8 @@
 import { memo, useMemo, useRef, useState } from 'react'
 import type { GitCommit, GitCommitFile } from '@shared/types'
 import { useStore } from '../../store'
-import { relativeTo } from '../../lib/path'
 import { formatDate, relativeTime } from '../../lib/relativeTime'
-import { FileTreeRow } from '../common/FileTreeRow'
+import { CommitFileRow } from '../common/CommitFileRow'
 import { Chevron } from '../common/Chevron'
 import { Section } from '../common/Section'
 import { isItemRow, treeRowProps, useGroupedTree } from '../common/useGroupedTree'
@@ -11,7 +10,6 @@ import { useRequest } from '../common/useRequest'
 import { attempt } from '../../attempt'
 import { loadCommitFiles, loadHistory, toggleHistory } from '../../gitHistoryActions'
 import { openCommitDiff } from '../../tabActions'
-import { gitStatusLabel } from '../../lib/gitStatusLabels'
 import { useT } from '../../i18n'
 
 interface CommitGroup {
@@ -64,7 +62,7 @@ const CommitRow = memo(function CommitRow({
   )
 })
 
-const CommitFileRow = memo(function CommitFileRow({
+const HistoryFileRow = memo(function HistoryFileRow({
   rowKey,
   tabStop,
   file,
@@ -75,21 +73,14 @@ const CommitFileRow = memo(function CommitFileRow({
   file: GitCommitFile
   root: string
 }) {
-  const t = useT()
-  const letter = file.status[0] ?? 'M'
-  const rel = relativeTo(root, file.path)
-  const label = `${rel} — ${gitStatusLabel(letter)}${file.oldPath ? ` ${t.git.history.renamedFrom(relativeTo(root, file.oldPath))}` : ''}`
   return (
-    <FileTreeRow
+    <CommitFileRow
       {...treeRowProps(rowKey, tabStop)}
       role="treeitem"
       aria-level={2}
-      aria-label={label}
       className="commit-file"
-      path={file.path}
+      file={file}
       root={root}
-      title={label}
-      badge={<span className={`git-letter git-letter-${letter}`}>{letter}</span>}
     />
   )
 })
@@ -169,7 +160,7 @@ export function GitHistory({ root }: { root: string }) {
           {rows.map((row) => {
             if (isItemRow(row))
               return (
-                <CommitFileRow
+                <HistoryFileRow
                   key={row.key}
                   rowKey={row.key}
                   tabStop={row.key === tabStop}

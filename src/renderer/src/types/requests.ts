@@ -4,6 +4,7 @@ export interface RequestPayloads {
   commitFocus: void
   historyScroll: void
   historyReveal: { hash: string }
+  graphReveal: { hash: string }
   explorerReveal: { path: string }
   groupFocus: { groupId: string }
   breadcrumbsFocus: { groupId: string }

@@ -25,6 +25,7 @@ export type TabAction =
   | 'closeRight'
   | 'closeSaved'
   | 'copyPath'
+  | 'copyRelativePath'
   | 'reveal'
   | 'selectForCompare'
   | 'compareWithSelected'
@@ -36,6 +37,8 @@ export interface TabMenuOptions {
   hasRight: boolean
   /** There is some tab without unsaved changes (enables "Close Saved"). */
   hasSaved: boolean
+  /** The tab has a file path (shows Copy Path, Copy Relative Path and Reveal). */
+  hasPath: boolean
   /** The tab is a file's (shows the compare items). */
   isFile: boolean
   /** There is another file selected to compare (enables "Compare with Selected"). */

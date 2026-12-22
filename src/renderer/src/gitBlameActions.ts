@@ -10,7 +10,7 @@ import { createLatestByKey } from './lib/latest'
 import { createReactionScope } from './lib/reactions'
 import { serializeDoc } from './lib/textFormat'
 import { activeLoadedFileTab } from './tabActions'
-import { showCommitInHistory } from './gitHistoryActions'
+import { readCommitMessage, revealCommitInGraph } from './gitGraphActions'
 import { findFileTab, get, onTabsClosed, subscribeDiff, type State } from './store'
 
 const api = window.api
@@ -111,11 +111,8 @@ function forget(tabId: string): void {
 export function startGitBlameReactions(): () => void {
   const scope = createReactionScope()
   bindBlameHost({
-    commitMessage: (hash) => {
-      const { root } = get()
-      return root ? api.git.lastCommitMessage(root, hash).catch(() => null) : Promise.resolve(null)
-    },
-    showCommit: (hash) => showCommitInHistory(hash)
+    commitMessage: readCommitMessage,
+    showCommit: (hash) => void revealCommitInGraph(hash)
   })
   setBlameInline(get().settings['git.blame.inline'])
   scope.add(onTabsClosed((ids) => ids.forEach(forget)))

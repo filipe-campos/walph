@@ -1,5 +1,6 @@
 // LSP navigation: definition, implementation, type, declaration, references (list or peek), symbols and back/forward.
 // Every jump records where it came from.
+import type { FileTab } from './types/tabs'
 import { t } from '@shared/i18n'
 import type { LspDocumentSymbol, LspLocation, LspPosition, LspSymbol } from '@shared/types'
 import { hasDocument } from './components/editor/documentState'
@@ -30,7 +31,7 @@ export function activeFile(): ActiveFile | null {
   const view = getView()
   const tabId = shownTabId()
   const { activeTabId, tabs } = get()
-  const tab = tabs.find((t) => t.id === tabId && t.kind === 'file')
+  const tab = tabs.find((t): t is FileTab => t.id === tabId && t.kind === 'file')
   if (!view || !tab || tab.id !== activeTabId) return null
   return { tabId: tab.id, path: tab.path, view }
 }
