@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "types": ["node"], "paths": { "@shared/*": ["../../packages/shared/src/*"] } },
+  "include": ["vite.config.ts", "src/**/*", "../../packages/shared/src/**/*"],
+  "exclude": ["src/**/*.test.ts", "src/testing/**", "../../packages/shared/src/**/*.test.ts"]
+}

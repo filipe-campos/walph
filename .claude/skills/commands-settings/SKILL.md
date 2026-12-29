@@ -5,7 +5,7 @@ description: Commands, keybindings, menus and settings: CommandId + defaultKeybi
 
 # Commands, keybindings and settings
 
-Every app action is a command (`shared/commands.ts` → menu in `main/menu.ts` → `registerCommand` in
+Every app action is a command (`packages/shared/src/commands.ts` → menu in `main/menu.ts` → `registerCommand` in
 `commands/builtin.ts`); settings and effective keybindings are owned by main.
 
 ## Chord shortcuts
@@ -50,7 +50,7 @@ Every app action is a command (`shared/commands.ts` → menu in `main/menu.ts` �
 - A user entry steals a key only from non-disjoint bindings.
 - On Win/Linux the Window menu is explicit (no `windowMenu` role: its native Ctrl+W `close` would fire whenever no ⌘W
   binding is active).
-- Menu label hints are formatted with `shared/keybindingLabel.ts`.
+- Menu label hints are formatted with `packages/shared/src/keybindingLabel.ts`.
 - The unified palette (⌘K, `quickInput.unified`) only matches workspaces by name/branch, never by path.
 
 ## Settings
@@ -64,14 +64,14 @@ Every app action is a command (`shared/commands.ts` → menu in `main/menu.ts` �
   `workspace:open`) awaits `bindView(wc, root)` first.
 - Settings files under `userData` aren't seen by the workspace watcher; open settings tabs are resynced on each
   snapshot.
-- Every setting declares `scope: 'user' | 'any'` in its rule (`SETTING_RULES` in `shared/settings.ts`; required, the
+- Every setting declares `scope: 'user' | 'any'` in its rule (`SETTING_RULES` in `packages/shared/src/settings.ts`; required, the
   compiler fails without it). `USER_ONLY_SETTINGS` is derived from the `user` rules, never edited by hand. Keys that
   execute things or set app-wide policy (`terminal.shell`, executables, `claude.env`, `lsp.servers`, `debug.adapters`) are `user`: a cloned
   repo's `.walph/settings.json` must never choose an executable. `settings.scope.test.ts` fails if a rule validated by
   `isValidShellSetting`/`isValidEnvMap` is not `user`.
 - There are no per-language overrides (`"[markdown]": {…}`): the only per-file layer is EditorConfig, applied in the
   renderer on top of the effective settings (`editorConfigActions.ts`; `renderer-editor` skill).
-- Model settings (`claude.model`, `claude.fallbackModel`) validate with `isModelId` (`shared/claudeModel.ts`), the same
+- Model settings (`claude.model`, `claude.fallbackModel`) validate with `isModelId` (`packages/shared/src/claudeModel.ts`), the same
   guard as `claude:setModel` and `start` options.
 
 ### Settings modal
@@ -79,7 +79,7 @@ Every app action is a command (`shared/commands.ts` → menu in `main/menu.ts` �
 - The Settings modal (`components/settings/`, ⌘, = `workbench.openSettings`; the JSON file is
   `workbench.openSettingsJson`) never writes files nor keeps optimistic state: it calls `setValue`/`resetValue(layer,
   key)` and redraws from the snapshot (`layers.user`/`layers.workspace` = raw valid values per layer).
-- Every new setting needs an entry in `shared/settingsUi.ts` (`Record<SettingKey, SettingMeta>`; `json-only` if no
+- Every new setting needs an entry in `packages/shared/src/settingsUi.ts` (`Record<SettingKey, SettingMeta>`; `json-only` if no
   control).
 - `removeSettingFromText` cuts the property manually (jsonc-parser's `modify(…, undefined)` eats the previous line's
   trailing comment) and removes every duplicate.

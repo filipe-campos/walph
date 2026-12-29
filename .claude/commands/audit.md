@@ -15,7 +15,7 @@ Use subagents (Explore, or the reviewer agents on a list of files) to cover larg
   the renderer, business logic inside components instead of action modules or `lib/`); resource ownership per
   workspace view; decisions that will hurt as features grow (global singletons, single-window or single-workspace
   assumptions).
-- **ipc**: think like a senior Electron security architect. For every channel in `src/shared/ipcSpec.ts`: the 4 steps
+- **ipc**: think like a senior Electron security architect. For every channel in `packages/shared/src/ipcSpec.ts`: the 4 steps
   exist and their signatures match; inputs validated in main; no `shell: true` or command strings; events go to the
   requesting view; processes and watchers are released; errors reach the user translated. Skills `main-ipc`,
   `main-processes`, `i18n`. Add a table `canal | camadas ok | problemas | severidade`.

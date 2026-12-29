@@ -1,10 +1,11 @@
 {
   "files": [],
   "references": [
-    { "path": "./tsconfig.node.json" },
-    { "path": "./tsconfig.node.test.json" },
-    { "path": "./tsconfig.web.json" },
-    { "path": "./tsconfig.web.test.json" },
-    { "path": "./tsconfig.e2e.json" }
+    { "path": "./tsconfig.tools.json" },
+    { "path": "./packages/shared" },
+    { "path": "./packages/ui" },
+    { "path": "./apps/desktop" },
+    { "path": "./apps/api" },
+    { "path": "./apps/web" }
   ]
 }

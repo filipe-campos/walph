@@ -15,7 +15,7 @@ so you optimize for **their** workflow, not for imitation.
 
 ## Project Scope
 
-Walph's renderer (`src/renderer/src/`) is React 19 + zustand + CodeMirror 6 + xterm.js, styled with CSS tokens in
+Walph's renderer (`apps/desktop/src/renderer/src/`) is React 19 + zustand + CodeMirror 6 + xterm.js, styled with CSS tokens in
 `styles/*.css` following the **Walph design system** (`docs/design-system/`: components, `tokens.json`; icons:
 design-system `Icon` → `FileIcon` → codicons). The UI is translated into **pt-BR (reference), English and Spanish** (`i18n` skill): layouts must fit the longest
 language. The preloaded `renderer-components` and

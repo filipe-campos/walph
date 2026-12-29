@@ -1,0 +1,48 @@
+/* ---------- Reduced motion of the shell: toasts, status bar and workspace tabs (the shared ones are in @ui) ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-time {
+    display: none;
+  }
+
+  .toast-progress.indeterminate > span {
+    width: 100%;
+    animation: none;
+    opacity: 0.45;
+  }
+
+  .status-sync.syncing .wicon {
+    animation: none;
+  }
+
+  .workspace-tab.running,
+  .workspace-tab.running:hover {
+    animation: none;
+    background:
+      linear-gradient(var(--neon-fill), var(--neon-fill)) padding-box,
+      var(--grad-ai) border-box;
+  }
+
+  .workspace-tab.running::after {
+    display: none;
+  }
+
+  .workspace-tab {
+    transition: none;
+  }
+
+  .workspace-tab.attention,
+  .workspace-tab.attention:hover,
+  .workspace-tab.attention.active,
+  .workspace-tab.attention.active:hover {
+    animation: none;
+    box-shadow: 0 0 8px 0 color-mix(in srgb, var(--warning) 45%, transparent);
+  }
+
+  .workspace-tab,
+  .workspace-tab.entering,
+  .workspace-tab-unread,
+  .workspace-tab-unread.pop {
+    animation: none;
+  }
+}

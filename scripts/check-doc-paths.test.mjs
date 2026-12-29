@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  createAmbiguity,
   createResolver,
   defaultDocs,
   extractPathRefs,
@@ -30,7 +31,8 @@ describe('isPathLike', () => {
       'kill(-pid)',
       'windows.json',
       '.test.ts',
-      'GIT_TERMINAL_PROMPT=0'
+      'GIT_TERMINAL_PROMPT=0',
+      '/sw.js'
     ]) {
       expect(isPathLike(token), token).toBe(false)
     }
@@ -121,5 +123,28 @@ describe('doc paths', () => {
     expect(path).toBe('.claude/commands/local/plan.md')
     expect(isSkippedDoc(path)).toBe(true)
     expect(isSkippedDoc('.claude/commands/github/release.md')).toBe(false)
+  })
+})
+
+describe('createAmbiguity', () => {
+  const ambiguous = createAmbiguity([
+    'apps/desktop/src/main/index.ts',
+    'apps/api/src/main.ts',
+    'apps/web/src/lib/errors.ts',
+    'packages/ui/src/lib/errors.ts',
+    'apps/desktop/src/main/ipc/git.ts',
+    'CLAUDE.md'
+  ])
+
+  it('flags a path with a slash whose suffix lives in several workspaces', () => {
+    expect(ambiguous('lib/errors.ts')).toEqual(['apps/web', 'packages/ui'])
+    expect(ambiguous('src/lib/errors.ts')).toEqual(['apps/web', 'packages/ui'])
+  })
+
+  it('accepts paths from the root, single-workspace suffixes and bare names', () => {
+    expect(ambiguous('packages/ui/src/lib/errors.ts')).toBeNull()
+    expect(ambiguous('ipc/git.ts')).toBeNull()
+    expect(ambiguous('errors.ts')).toBeNull()
+    expect(ambiguous('CLAUDE.md')).toBeNull()
   })
 })

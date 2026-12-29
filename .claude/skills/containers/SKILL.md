@@ -1,9 +1,9 @@
 ---
 name: containers
-description: Containers screen patterns: docker CLI owned per view (ipc/docker.ts, src/main/docker), process groups and one-shot tracking, id/compose validation, untrusted docker output sent to Claude, the containers takeover in the renderer and the fake docker for E2E. Use when creating or reviewing anything in src/main/docker, ipc/docker.ts or the containers screen.
+description: Containers screen patterns: docker CLI owned per view (ipc/docker.ts, apps/desktop/src/main/docker), process groups and one-shot tracking, id/compose validation, untrusted docker output sent to Claude, the containers takeover in the renderer and the fake docker for E2E. Use when creating or reviewing anything in apps/desktop/src/main/docker, ipc/docker.ts or the containers screen.
 ---
 
-# Containers (`src/main/docker`, `ipc/docker.ts`)
+# Containers (`apps/desktop/src/main/docker`, `ipc/docker.ts`)
 
 Every docker process is spawned as a process group and owned by a view (or by the shared `ps` cache).
 
@@ -43,4 +43,4 @@ Every docker process is spawned as a process group and owned by a view (or by th
   stays mounted and hidden (`.workbench.takeover`), toasts portal to `body`, Claude sessions don't count as seen while
   on containers, and `executeCommand` leaves the screen first for editor/tab commands (⌘W only leaves it; the
   `registerOverlayPolicy` in `dockerActions.ts`, registered by `startDockerReactions`).
-- E2E use `e2e/fixtures/fake-docker.mjs` (state in `WALPH_FAKE_DOCKER_STATE`, `.calls.jsonl`/`.pids` beside it).
+- E2E use `apps/desktop/e2e/fixtures/fake-docker.mjs` (state in `WALPH_FAKE_DOCKER_STATE`, `.calls.jsonl`/`.pids` beside it).

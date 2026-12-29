@@ -1,9 +1,9 @@
 ---
 name: i18n
-description: Internationalization of Walph (pt-BR, English, Spanish): the shared message catalogs in src/shared/i18n, t() in main and useT() in the renderer, the workbench.language setting, locale-aware formatting and what is never translated. Use whenever code shows text to the user (JSX, toasts, errors thrown by main, dialogs, menus, quick picks, settings metadata) or formats numbers and dates.
+description: Internationalization of Walph (pt-BR, English, Spanish): the shared message catalogs in packages/shared/src/i18n, t() in main and useT() in the renderer, the workbench.language setting, locale-aware formatting and what is never translated. Use whenever code shows text to the user (JSX, toasts, errors thrown by main, dialogs, menus, quick picks, settings metadata) or formats numbers and dates.
 ---
 
-# Internationalization (`src/shared/i18n/`)
+# Internationalization (`packages/shared/src/i18n/`)
 
 The app ships in **pt-BR, English and Spanish**. Every user-visible string lives in a message catalog with the three
 translations; code never contains UI copy. pt-BR is the reference language (unit tests and E2E run in it).
@@ -12,14 +12,15 @@ translations; code never contains UI copy. pt-BR is the reference language (unit
 
 | File | Role |
 |---|---|
-| `src/shared/i18n/locale.ts` | `LOCALES`, `Locale`, `LanguageSetting`, current locale (`getLocale`/`setLocale`/`onLocaleChange`), `resolveLocale` (system languages → supported locale, fallback `en`) |
-| `src/shared/i18n/define.ts` | `defineMessages` (typed namespace with the 3 locales) and `plural` |
-| `src/shared/i18n/format.ts` | `formatNumber`, `formatDate`, `formatList`, `compareText`: always in the current locale |
-| `src/shared/i18n/messages/<namespace>.ts` | one namespace per domain (`common`, `app`, `commands`, `menu`, `settings`, `quickInput`, `files`, `git`, `search`, `editor`, `lsp`, `snippets`, `terminal`, `containers`, `claudeHost`, `claude`) |
-| `src/shared/i18n/catalog.ts` | registers the namespaces; `Messages` type |
-| `src/shared/i18n/index.ts` | public API: `t()`, `LOCALE_NAMES` and re-exports |
-| `src/main/i18n/locale.ts` | main applies `workbench.language` (user layer only) on every read of the user `settings.json` |
-| `src/renderer/src/i18n.ts` | `useT()` hook and `applyLocale` |
+| `packages/shared/src/i18n/locale.ts` | `LOCALES`, `Locale`, `LanguageSetting`, current locale (`getLocale`/`setLocale`/`onLocaleChange`), `resolveLocale` (system languages → supported locale, fallback `en`) |
+| `packages/shared/src/i18n/define.ts` | `defineMessages` (typed namespace with the 3 locales) and `plural` |
+| `packages/shared/src/i18n/format.ts` | `formatNumber`, `formatDate`, `formatList`, `compareText`: always in the current locale |
+| `packages/shared/src/i18n/messages/<namespace>.ts` | one namespace per domain (`common`, `app`, `commands`, `menu`, `settings`, `quickInput`, `files`, `git`, `search`, `editor`, `lsp`, `snippets`, `terminal`, `containers`, `claudeHost`, `claude`) |
+| `packages/shared/src/i18n/catalog.ts` | registers the namespaces; `Messages` type |
+| `packages/shared/src/i18n/index.ts` | public API: `t()`, `LOCALE_NAMES` and re-exports |
+| `apps/desktop/src/main/i18n/locale.ts` | main applies `workbench.language` (user layer only) on every read of the user `settings.json` |
+| `apps/desktop/src/renderer/src/i18n.ts` | `useT()` hook and `applyLocale` |
+| `packages/ui/src/host.ts` | `useT()` for the components of `packages/ui` (re-renders when the `UiHost` announces another language; the desktop provides it in `components/HostProviders.tsx`) |
 
 Flow: main resolves the locale (`workbench.language`, `system` = OS languages; `WALPH_LOCALE` env forces the "system"
 language, used by E2E and `launch.sh`) → `--walph-locale=` argv on view creation (`window.api.locale`, first render
@@ -29,7 +30,7 @@ already translated) → `SettingsSnapshot.locale` on every change → `applyLoca
 ## Writing a message
 
 ```ts
-// src/shared/i18n/messages/git.ts
+// packages/shared/src/i18n/messages/git.ts
 import { defineMessages, plural } from '../define'
 
 export const git = defineMessages({
@@ -56,7 +57,7 @@ export const git = defineMessages({
 - Parameters are typed function arguments. One message per sentence: never glue translated fragments together
   (word order differs between languages). Plurals with `plural(n, one, other)` or an explicit ternary.
 - A sentence with inline markup (e.g. `<code>` inside the text) is one string with `{name}` slots; the component splits
-  it with `splitTemplate` (`src/renderer/src/lib/templateSlots.ts`) and renders each slot as an element.
+  it with `splitTemplate` (`packages/ui/src/lib/templateSlots.ts`) and renders each slot as an element.
 - Generic words (OK, Cancel, Close, Save…) come from `common`; everything else goes to the domain namespace.
 - New namespace = new file in `messages/` + one line in `catalog.ts`.
 
@@ -86,7 +87,7 @@ export function GitView(): React.JSX.Element {
   descriptions and validation warnings, empty states, CodeMirror/xterm widgets (`EditorState.phrases` for CodeMirror's
   built-in panels).
 - The rule is lint-enforced: `no-restricted-syntax` in `eslint.config.mjs` rejects JSX text with 3+ letters and literal
-  `title`/`placeholder`/`aria-label`/`alt` in `src/renderer/**/*.tsx` (tests excluded). Only product names (`Walph`,
+  `title`/`placeholder`/`aria-label`/`alt` in `apps/desktop/src/renderer/**/*.tsx` (tests excluded). Only product names (`Walph`,
   `Claude Code`, `Git`, `Docker`) and the content of `<code>`/`<kbd>`/`<samp>` (commands, keys, setting keys) may stay
   literal; anything else goes through `useT()`.
 - **Never resolve at module load**: a module constant holding `t().x` freezes the language. Store keys or functions
@@ -116,8 +117,8 @@ user content, key names produced by `keybindingLabel`.
 
 - Unit tests run in pt-BR (`DEFAULT_LOCALE`) and assert the pt-BR text. To cover another language: `setLocale('en')`
   in the test and `setLocale('pt-BR')` in `afterEach`.
-- `src/shared/i18n/i18n.test.ts` checks that every locale has the same keys and no empty text.
-- E2E and the `app-testing` scripts force pt-BR with `WALPH_LOCALE` (`e2e/helpers.ts` `cleanEnv`).
+- `packages/shared/src/i18n/i18n.test.ts` checks that every locale has the same keys and no empty text.
+- E2E and the `app-testing` scripts force pt-BR with `WALPH_LOCALE` (`apps/desktop/e2e/helpers.ts` `cleanEnv`).
 
 ## Checklist for new code
 

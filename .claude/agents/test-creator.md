@@ -14,14 +14,14 @@ If `vitest` / `@playwright/test` are not in `package.json`, say so and stop.
 
 ## Conventions
 
-- **Unit:** `name.test.ts` next to the module under test. Environment `node` for `src/main` and `src/shared`, `jsdom` for
-  `src/renderer`. `describe`/`it` names in **English** describing behavior
+- **Unit:** `name.test.ts` next to the module under test. Environment `node` for `apps/desktop/src/main` and `packages/shared/src`, `jsdom` for
+  `apps/desktop/src/renderer`. `describe`/`it` names in **English** describing behavior
   (`it('converts UTF-8 byte offsets to characters')`). Tests run in pt-BR (default locale) and assert pt-BR text;
   to cover another language call `setLocale('en')` and restore `setLocale('pt-BR')` in `afterEach`. E2E runs with
-  `WALPH_LOCALE=pt-BR` (`e2e/helpers.ts` `cleanEnv`); a spec for another language sets `workbench.language`.
-- **E2E:** `e2e/*.spec.ts` importing `test`/`expect` from `e2e/fixtures.ts` (`test.extend`: `tmp`, `userDataDir`,
+  `WALPH_LOCALE=pt-BR` (`apps/desktop/e2e/helpers.ts` `cleanEnv`); a spec for another language sets `workbench.language`.
+- **E2E:** `apps/desktop/e2e/*.spec.ts` importing `test`/`expect` from `apps/desktop/e2e/fixtures.ts` (`test.extend`: `tmp`, `userDataDir`,
   `makeRepo`, `launch({ folders, settings, claudeScript, claudeStore, env })`, closed and cleaned in teardown; serial
-  specs sharing one app use `launchWith`/`makeTmpDir`/`exitApp`) and the helpers of `e2e/helpers.ts` (`git`,
+  specs sharing one app use `launchWith`/`makeTmpDir`/`exitApp`) and the helpers of `apps/desktop/e2e/helpers.ts` (`git`,
   `sendCommand`, `spyContexts`, `flushWatcher`, `waitForTerminalIdle`…). Never redefine them in a spec, and never use
   `waitForTimeout`: wait for a real signal (`expect.poll`, a file, a context) or use `page.clock` for timers.
   Renderer work with no visible result: `waitForIdle(page)` (`<html data-pending>`, wrap the flow in `trackPending` from
@@ -32,9 +32,9 @@ If `vitest` / `@playwright/test` are not in `package.json`, say so and stop.
   CRLF, Windows paths with `\`, repo without commits…).
 - Fixtures are small and created inside the test (temp dir) — never depend on the user's files.
 - **Shared helpers are mandatory** (details in the `app-testing` skill, section "Shared unit test helpers"):
-  `src/renderer/src/test/fakeApi.ts` + `resetStore.ts` for `window.api` and the store, `src/main/testing/fakeIpc.ts`
-  for IPC handlers and fake `webContents`, `src/main/testing/gitRepo.ts` for temp repos and git calls,
-  `src/main/claude/testing/fakeQuery.ts` for Claude conversations. Never redefine a local copy; extend the helper.
+  `apps/desktop/src/renderer/src/test/fakeApi.ts` + `resetStore.ts` for `window.api` and the store, `apps/desktop/src/main/testing/fakeIpc.ts`
+  for IPC handlers and fake `webContents`, `apps/desktop/src/main/testing/gitRepo.ts` for temp repos and git calls,
+  `apps/desktop/src/main/claude/testing/fakeQuery.ts` for Claude conversations. Never redefine a local copy; extend the helper.
 
 ## Rules
 

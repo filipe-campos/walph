@@ -171,7 +171,7 @@ pnpm install      # installs deps, downloads the Electron binary, rebuilds node-
 pnpm dev          # runs the app in dev mode (pnpm dev <folder> opens a folder)
 pnpm check        # typecheck + lint + unit tests, must pass with zero warnings
 pnpm test:e2e     # builds the app and runs the Playwright end-to-end suite
-pnpm dist         # builds the installer for the current OS into dist/
+pnpm dist         # builds the installer for the current OS into apps/desktop/dist/
 ```
 
 > [!TIP]

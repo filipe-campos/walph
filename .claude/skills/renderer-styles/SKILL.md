@@ -3,11 +3,11 @@ name: renderer-styles
 description: Styling patterns of the renderer (CSS tokens and the styles/*.css files, codicons, VS Code-like density, themes for UI/CodeMirror/xterm). Use when writing or reviewing CSS, colors, icons, layout or themes.
 ---
 
-# Styles (`src/renderer/src/styles.css` + `styles/*.css`)
+# Styles (`apps/desktop/src/renderer/src/styles.css` + `styles/*.css`)
 
 ## Rules
 
-- All styles live in `src/renderer/src/styles/*.css` (no CSS-in-JS, no inline colors). `styles.css` only `@import`s
+- All styles live in `apps/desktop/src/renderer/src/styles/*.css` and `packages/ui/src/styles/*.css` (no CSS-in-JS, no inline colors). `styles.css` only `@import`s
   them, and the import order IS the cascade order: put a rule in the file of its area and never reorder the imports
   without checking the overrides. Moving a rule earlier can silently change an override (a rule that used to lose to a
   later one now wins), so grep every class on the same element before moving it.
@@ -17,29 +17,38 @@ description: Styling patterns of the renderer (CSS tokens and the styles/*.css f
 - The visual language is the **Walph design system** ("Tech Premium AI"): matte layered surfaces, and light
   (gradients, neon line) only where there is AI, focus or the primary action. Copy is translated (pt-BR, en, es; `i18n` skill),
   verb first.
-- Icons, in this order: **design-system icons** `<Icon name="…" />` (`components/common/Icon.tsx`: 16px grid, 1.35
+- Icons, in this order: **design-system icons** `<Icon name="…" />` (`packages/ui/src/components/Icon.tsx`: 16px grid, 1.35
   stroke, duotone, `currentColor`; AI icons `spark`/`agent`/`bolt`/`brain` paint `--grad-ai`, `plain` drops it) for
   anything the set covers (shell chrome, tabs, Claude panel, status bar, welcome); **file/folder icons** `<FileIcon
   name=… folder? open? />` (`components/common/FileIcon.tsx`, tables in `lib/fileIcons.ts`) wherever a file or folder
   is listed; **codicons** `<i className="codicon codicon-<name>" />` for everything else. No other icon library.
   `IconButton` takes `glyph` (design-system icon) or `icon` (codicon).
-- Brand: `<Logo variant="full" | "symbol" size={…} />` (`components/common/Logo.tsx`); never animate or recolor it.
+- Brand: `<Logo variant="full" | "symbol" size={…} />` (`packages/ui/src/components/Logo.tsx`); never animate or recolor it.
 
 ## Stylesheet map (import order = cascade order)
 
+The shared files live in `packages/ui/src/styles/` (`@ui/styles/…`); `packages/ui/src/styles/index.css` lists them in
+order for apps without stylesheets of their own (the web app), and `fonts.ts` bundles Geist, JetBrains Mono and the
+codicons. The desktop `styles.css` imports them one by one, interleaved with its own files, because the cascade order
+below is the one that must hold.
+
 | File | Holds |
 |---|---|
-| `tokens.css` | `:root` constants: fonts, `--ui-font-size` and `--text-*`, spacing, radii, motion, gradients |
-| `base.css` | reset, `button` reset and disabled state, scrollbars, focus ring |
-| `controls.css` | `.icon-button` and the canonical buttons (see "Buttons") |
+| `@ui` `tokens.css` | `:root` constants: the Walph Dark colors (first paint and web), `:root[data-theme='light']` with the Walph Light ones, fonts, `--ui-font-size` and `--text-*`, spacing, radii, motion, gradients |
+| `@ui` `base.css` | reset, `button` reset and disabled state, scrollbars, focus ring |
+| `@ui` `controls.css` | `.icon-button` and the canonical buttons (see "Buttons") |
+| `@ui` `components.css` | `.modal*`, `.switch`, `.select*`, `.segmented`, `.tree-chevron`, `.empty-line`, `.status-popup-check`, `.image-lightbox*` |
+| `@ui` `markdown.css` | `.lsp-doc` (sanitized markdown), `.claude-md-block`, `.md-diagram*` |
 | `workbench.css` | workspace bar, activity bar, sidebar, explorer, git, search, shared rows and badges |
-| `editor.css`, `welcome.css`, `panel.css`, `statusbar.css`, `overlays.css`, `tabs.css` | editor area and CodeMirror widgets, welcome screen, bottom panel and terminal, status bar, quick input and toasts, conflict bar |
-| `claude-tabs.css` → `claude-timeline.css` → `claude-cards.css` → `claude-prompt.css` → `claude-panels.css` | Claude panel: shell, header and session tabs; body, timeline and tools; permission/question cards; prompt box, menus and chips; dropdown, pinned prompt, turn summary, favorites, agents, history |
-| `settings.css`, `mcp.css`, `usage.css`, `containers.css`, `claude-events.css` | Settings modal, MCP manager, usage modal, Containers screen, Claude event rows |
-| `motion.css` | always last: the `prefers-reduced-motion` overrides |
+| `editor.css`, `git-editor.css`, `git-graph.css`, `welcome.css`, `panel.css`, `statusbar.css`, `overlays.css`, `tabs.css` | editor area and CodeMirror widgets, welcome screen, bottom panel and terminal, status bar, quick input and toasts, conflict bar |
+| `@ui` `claude-tabs.css` → `claude-timeline.css` → `claude-cards.css` → `claude-prompt.css` → `claude-panels.css` | Claude panel: shell, header and session tabs; body, timeline and tools; permission/question cards; prompt box, menus and chips; dropdown, pinned prompt, turn summary, favorites, agents, history |
+| `settings.css`, `containers.css`, `debug.css` | Settings modal, Containers screen, Run and Debug (the MCP manager and usage styles are `mcp.css` and `usage.css` in `packages/ui/src/styles/`) |
+| `@ui` `claude-events.css` | Claude event rows |
+| `@ui` `motion.css`, then `motion.css` | always last: the `prefers-reduced-motion` overrides (shared ones, then the shell's: toasts, status bar, workspace tabs) |
 
 The `claude-*` files are contiguous slices of one cascade: keep new rules in the file of their area, but do not move a
-rule across files without checking overrides of equal specificity.
+rule across files without checking overrides of equal specificity. A rule a shared component needs goes to the
+`@ui` stylesheets, never to a desktop file.
 
 ## Typography
 
@@ -67,7 +76,7 @@ Inline `style` is allowed only for dynamic geometry (widths/heights from resizer
 
 ## Tokens
 
-**Source of truth: `THEME_TOKENS` in `src/renderer/src/themes/types.ts`** (names from the design system's
+**Source of truth: `THEME_TOKENS` in `apps/desktop/src/renderer/src/themes/types.ts`** (names from the design system's
 `tokens.json`). Every token is a key of `Theme.colors` and must have a value in each theme file (`themes/walphDark.ts`
 = the design system's exact values, `walphLight.ts` = a light adaptation; the type forces completeness and
 `themes.test.ts` checks it). Do not maintain a token list here — read that file. Roles:
@@ -88,8 +97,8 @@ Inline `style` is allowed only for dynamic geometry (widths/heights from resizer
 | `diagnostic-*`, `git-*` | LSP and git decorations |
 | `scrim`, `shadow-pop`, `shadow-glow`, `shadow-neon` | overlay backdrop; floating surfaces; primary hover; neon cards |
 
-Non-themed constants live in `styles/tokens.css` `:root`: `--font-sans` (Geist) / `--font-mono` (JetBrains Mono), both
-bundled via `@fontsource` in `main.tsx` (the CSP forbids remote fonts); `--space-1…8`, `--radius-sm/md/lg/pill`,
+Non-themed constants live in `@ui/styles/tokens.css` `:root`: `--font-sans` (Geist) / `--font-mono` (JetBrains Mono), both
+bundled via `@fontsource` in `@ui/styles/fonts.ts` (the CSP forbids remote fonts); `--space-1…8`, `--radius-sm/md/lg/pill`,
 `--duration-*`, `--ease-*`, and the light recipes `--grad-brand`, `--grad-ai`, `--grad-ring`, `--grad-surface`,
 `--grad-aurora`, `--grad-trace-stops`. `--editor-font-size`/`--editor-font-family` come from settings.
 
@@ -102,15 +111,15 @@ bundled via `@fontsource` in `main.tsx` (the CSP forbids remote fonts); `--space
   `.button-ghost` (text) or `.icon-button` (icon only). At most one primary per area.
 - Motion only through `--duration-*`/`--ease-*`: entries `ease-out` (rise ≤8px), exits `ease-in`, in-place
   `ease-standard`; animate `transform`/`opacity`, never layout. Continuous motion is reserved for AI status
-  (`StatusDot` pulse, neon trace, thinking dots). The global `prefers-reduced-motion` block in `styles/motion.css` (always the
+  (`StatusDot` pulse, neon trace, thinking dots). The global `prefers-reduced-motion` block in `@ui/styles/motion.css` and `apps/desktop/src/renderer/src/styles/motion.css` (always the
   last import, so its overrides win) must cover every new continuous animation.
-- `StatusDot` (`components/common/StatusDot.tsx`, `idle|running|done|attention|error`) with its `aria-label`.
+- `StatusDot` (`packages/ui/src/components/StatusDot.tsx`, `idle|running|done|attention|error`) with its `aria-label`.
 
 ## Buttons (`styles/controls.css`)
 
 Canonical: `.button` plus one variant (`.button-primary`, `.button-secondary`, `.button-ghost`, `.button-danger`, the
 destructive action of a confirmation) and optionally `.button-sm` (24px) or `.button-xs` (22px, caption text); default
-md is 28px. Render them through `Button` (`components/common/Button.tsx`), icon-only ones through `IconButton`
+md is 28px. Render them through `Button` (`packages/ui/src/components/Button.tsx`), icon-only ones through `IconButton`
 (`.icon-button`) and on/off ones through `Toggle` (`.toggle`); never write the classes by hand in a component. The old
 `.primary-button`, `.secondary-button` and `.claude-button` aliases no longer exist. `.conflict-button` (24px, own
 `.primary` variant in `tabs.css`, flat gradient without sheen) is the only remaining separate button class, used by the
@@ -141,7 +150,7 @@ New color = add the token to `THEME_TOKENS` **and** to every theme; the CSS file
 - The xterm theme comes from `theme.terminal`; `TerminalPanel.tsx` updates every live terminal when the theme changes.
   Never keep a separate hardcoded palette in the editor or the terminal.
 - `themes/cache.ts` keeps the last configured theme in `localStorage` (name + token colors + `color-scheme`). The
-  classic script `public/themeBoot.js` (loaded from `index.html` `<head>`, before the CSS and modules; no inline scripts
+  classic script `apps/desktop/src/renderer/public/themeBoot.js` (loaded from `index.html` `<head>`, before the CSS and modules; no inline scripts
   because of the CSP) applies those colors to `:root` on first paint, avoiding the dark flash. Its storage format is a
   contract with `cache.ts`. Previews are never cached.
 - Theme picker (`openThemePicker`, QuickInput with `picker: 'theme'`): arrows preview, Enter calls `selectTheme`

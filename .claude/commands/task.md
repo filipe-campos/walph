@@ -13,7 +13,7 @@ $ARGUMENTS
 
 ### 1. Plan
 
-Read the task and map which layers it touches (`src/main` + `src/preload` + `src/shared`, `src/renderer`, tests only)
+Read the task and map which layers it touches (`apps/desktop/src/main` + `apps/desktop/src/preload` + `packages/shared/src`, `apps/desktop/src/renderer`, tests only)
 and which domain skills apply (table "Domain guides" in `CLAUDE.md`). When the task lists several independent items,
 treat each one as its own unit with its own layers. A task that is small and clear can be done directly, without agents;
 use the agents when it is larger or touches several areas.
@@ -22,7 +22,7 @@ use the agents when it is larger or touches several areas.
 
 - **Main only** → **main-developer**. **Renderer only** → **renderer-developer**. **Tests only** → **test-creator**.
   **Interaction design needed first** (new screen, unclear UX) → **uiux-expert** in Design mode, then implement its spec.
-- **Both sides**: write the contract first (`src/shared/types/<domain>.ts` + the entry in `src/shared/ipcSpec.ts`), then
+- **Both sides**: write the contract first (`packages/shared/src/types/<domain>.ts` + the entry in `packages/shared/src/ipcSpec.ts`), then
   give the main part to **main-developer** and the UI part to **renderer-developer**, in parallel when the UI depends
   only on the contract, main first otherwise. Then run `pnpm typecheck` and close the integration gaps.
 - Give each agent the full text of its items, the domain skills to load and the acceptance criteria. Independent units

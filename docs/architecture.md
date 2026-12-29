@@ -11,17 +11,21 @@ Stack: Electron 45, electron-vite 6, React 19, TypeScript 7, zustand, CodeMirror
 
 ## Source tree
 
+The repo is a pnpm monorepo: `apps/desktop` is the IDE and `packages/shared` the contract it shares (source only,
+imported through the `@shared/*` alias). Lint, formatting, tests, knip and the typecheck runner live at the root.
+
 ```
-src/
-  shared/              Contract between main and renderer (no runtime dependencies on Electron)
-    types/             One file per domain (fs, git, lsp, claude, docker, ...) with its types and <Domain>Api;
+packages/shared/src/   Contract between main and renderer (no runtime dependencies on Electron)
+  types/               One file per domain (fs, git, lsp, claude, docker, ...) with its types and <Domain>Api;
                        index.ts composes WalphApi
-    ipcSpec.ts         Runtime IPC spec: per method of WalphApi its kind (invoke / send / event) and channel
-    ipc.ts             Typed channel maps (channel → args → result) and IPC_CHANNELS, derived from ipcSpec + <Domain>Api
-    commands.ts        CommandId, default keybindings and `when` clauses, per-platform availability
-    settings.ts        Settings schema, defaults, user-only keys and mergeSettings (default ← user ← workspace)
-    pathCompare.ts     The single path comparison used across the repo
-  main/
+  ipcSpec.ts           Runtime IPC spec: per method of WalphApi its kind (invoke / send / event) and channel
+  ipc.ts               Typed channel maps (channel → args → result) and IPC_CHANNELS, derived from ipcSpec + <Domain>Api
+  commands.ts          CommandId, default keybindings and `when` clauses, per-platform availability
+  settings.ts          Settings schema, defaults, user-only keys and mergeSettings (default ← user ← workspace)
+  pathCompare.ts       The single path comparison used across the repo
+  i18n/                t(), locales and one message catalog per domain (pt-BR, en, es)
+apps/desktop/
+  src/main/
     index.ts           App lifecycle, single instance lock, startup
     menu.ts            Native menu; items send `app:command` to the active view
     window/            BaseWindow per window, one WebContentsView per workspace, windows.json persistence,
@@ -35,8 +39,8 @@ src/
                        server, docker/ parsers and validation, settings/ JSONC parsing and editing, keybindings/
                        effective bindings, chords and `when` evaluation, fs/ atomic writes, encodings and path guards,
                        terminal/, session/, recent/, cli/, update/, env/ (login shell PATH), process/ (process groups)
-  preload/             index.ts exposes window.api via contextBridge; buildApi.ts generates it from shared/ipcSpec.ts
-  renderer/src/
+  src/preload/         index.ts exposes window.api via contextBridge; buildApi.ts generates it from shared/ipcSpec.ts
+  src/renderer/src/
     store.ts           Single zustand store (state only); State = intersection of the per-domain interfaces in types/,
                        initial values in state/ (global part + per-folder part reset by workspaceScopedState)
     *Actions.ts        Actions as exported functions beside the store (tabActions, gitActions, the claude*.ts modules,
@@ -47,20 +51,21 @@ src/
                        containers/, settings/, bottom panel with Problems, Output, References and the terminal
     lib/               Pure utilities (fuzzy matching, paths, terminal bus, LSP formatting, ...) with tests
     themes/            Built-in themes (CSS tokens + CodeMirror + xterm): Walph Dark and Walph Light
-    styles.css, styles/  CSS split by area; design tokens in styles/tokens.css
-e2e/                   Playwright specs that launch the built app with a temp repo and an isolated user data dir
-scripts/               Build helpers (doc path checker, dmg icon, Electron name patch)
-build/                 Icons and macOS entitlements used by electron-builder
+    styles.css, styles/  CSS split by area; the design tokens and the Claude styles are in packages/ui/src/styles/
+  e2e/                 Playwright specs that launch the built app with a temp repo and an isolated user data dir
+  scripts/             electron-builder hooks (dmg icon, tsserver libs) and the Electron name patch
+  build/               Icons and macOS entitlements used by electron-builder
+scripts/               Repo tooling: typecheck runner and doc path checker
 ```
 
 ## How a capability is added
 
 Every capability starts in the shared contract and flows through the same five steps:
 
-1. **Contract:** types and the `<Domain>Api` interface in `src/shared/types/<domain>.ts`.
+1. **Contract:** types and the `<Domain>Api` interface in `packages/shared/src/types/<domain>.ts`.
 2. **Spec entry:** the method's kind and channel (`invoke` / `send` / `event`, named `domain:action`) in
-   `src/shared/ipcSpec.ts`. The typed channel maps in `src/shared/ipc.ts` and the preload bridge are derived from it.
-3. **Handler:** `src/main/ipc/<domain>.ts`, registered with the typed `handle` / `on` helpers from
+   `packages/shared/src/ipcSpec.ts`. The typed channel maps in `packages/shared/src/ipc.ts` and the preload bridge are derived from it.
+3. **Handler:** `apps/desktop/src/main/ipc/<domain>.ts`, registered with the typed `handle` / `on` helpers from
    `ipc/typed.ts` (main to renderer events go through `send` in `window/send.ts`). Handlers receive `unknown` and validate their input at the boundary.
 4. **Usage:** a store action in the renderer calls `window.api.<domain>.<method>`.
 
@@ -68,7 +73,7 @@ The compiler checks channel names, arity and return types end to end.
 
 ## Commands and keybindings
 
-Each user action is a `CommandId` in `shared/commands.ts` with its default keys and optional `when` clause. The main
+Each user action is a `CommandId` in `packages/shared/src/commands.ts` with its default keys and optional `when` clause. The main
 process computes the effective keybindings (defaults merged with the user's `keybindings.json`) and uses them for
 native menu accelerators; chords and context-dependent keys are handled in `before-input-event` using the focus
 context reported by the renderer. Menu items, palettes and shortcuts all end up calling `executeCommand(id)` in the
@@ -125,7 +130,7 @@ memory, unless something would be lost (unsaved files, a running Claude turn, an
 ## Testing
 
 - **Unit:** Vitest with two projects: `node` for main, preload and shared, and `renderer` on jsdom.
-- **End to end:** Playwright launches the built app (`out/main/index.js`) with a temporary repository and an isolated
+- **End to end:** Playwright launches the built app (`apps/desktop/out/main/index.js`) with a temporary repository and an isolated
   `--user-data-dir`, with hidden windows. Claude and Docker are replaced by fakes in these runs.
 - **CI:** `ci.yml` runs typecheck, lint, knip, docs:check, unit tests with coverage and the E2E suite on Linux (Xvfb), plus unit tests on
   macOS and Windows. `release.yml` builds and publishes installers for all three platforms when a `v<version>` tag is

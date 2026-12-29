@@ -1,0 +1,7 @@
+/* Always last: reduced motion overrides of the web shell. */
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .connection-pill {
+    animation: none;
+  }
+}

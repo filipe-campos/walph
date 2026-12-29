@@ -1,0 +1,44 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "types": ["vite/client"],
+    "strict": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": true,
+    "paths": {
+      "@shared/*": ["../../packages/shared/src/*"],
+      "@ui/*": ["../../packages/ui/src/*"],
+      "@renderer/*": ["./src/renderer/src/*"],
+      // The package `exports` does not declare `types`: in `bundler` mode TS would not find the declarations.
+      "emmet": ["../../node_modules/emmet/dist/index.d.ts"]
+    }
+  },
+  "include": [
+    "src/renderer/src/**/*",
+    "src/preload/index.d.ts",
+    "../../packages/shared/src/**/*",
+    "../../packages/ui/src/**/*"
+  ],
+  // The shared tests live in packages/shared/tsconfig.test.json; the renderer ones in tsconfig.web.test.json.
+  "exclude": [
+    "../../packages/shared/src/**/*.test.ts",
+    "../../packages/ui/src/**/*.test.ts",
+    "../../packages/ui/src/**/*.test.tsx",
+    "../../packages/ui/src/test/**",
+    "src/renderer/src/**/*.test.ts",
+    "src/renderer/src/**/*.test.tsx",
+    "src/renderer/src/test/**"
+  ]
+}

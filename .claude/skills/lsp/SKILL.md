@@ -1,9 +1,9 @@
 ---
 name: lsp
-description: Language server patterns: servers owned per view (ipc/lsp.ts, lsp/registry.ts, lsp/manager.ts, lsp/server.ts), document mirror and versions, request deadlines and cancellation, normalization of untrusted server output, WorkspaceEdit application and the renderer LSP editor extensions. Use when creating or reviewing anything in src/main/lsp, ipc/lsp.ts, lspActions.ts, lspNavigationActions.ts, workspaceEditActions.ts or components/editor/lsp*.ts.
+description: Language server patterns: servers owned per view (ipc/lsp.ts, lsp/registry.ts, lsp/manager.ts, lsp/server.ts), document mirror and versions, request deadlines and cancellation, normalization of untrusted server output, WorkspaceEdit application and the renderer LSP editor extensions. Use when creating or reviewing anything in apps/desktop/src/main/lsp, ipc/lsp.ts, lspActions.ts, lspNavigationActions.ts, workspaceEditActions.ts or components/editor/lsp*.ts.
 ---
 
-# Language servers (`src/main/lsp`, `editor/lsp*.ts`)
+# Language servers (`apps/desktop/src/main/lsp`, `editor/lsp*.ts`)
 
 One `LspManager` per view webContents; `lsp/server.ts` (process + JSON-RPC + backoff) is stable:
 change it only with a concrete reason.

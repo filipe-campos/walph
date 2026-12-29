@@ -1,12 +1,12 @@
 ---
-description: Bumps the version (patch/minor/major, decided from the commits when not given), runs the checks, builds the installer into dist/ and tags the release
+description: Bumps the version (patch/minor/major, decided from the commits when not given), runs the checks, builds the installer into apps/desktop/dist/ and tags the release
 argument-hint: '[patch|minor|major] (empty = decide from the commits)'
 ---
 
 # 🚀 Release
 
-Create a new Walph version: decide the bump, update `package.json`, run the checks, build the installer for the
-current OS into `dist/`, commit and tag. Requested bump: `$ARGUMENTS` (empty = decide).
+Create a new Walph version: decide the bump, update `apps/desktop/package.json` (the app version), run the checks, build the installer for the
+current OS into `apps/desktop/dist/`, commit and tag. Requested bump: `$ARGUMENTS` (empty = decide).
 
 Talk to the user in pt-BR. Stop and report at the first failure — never leave a half-made release behind (see
 "Rollback").
@@ -23,10 +23,10 @@ Stop and report if any of these fails:
 
 ## 2. Current version and changes
 
-- Current version: `node -p "require('./package.json').version"`.
+- Current version: `node -p "require('./apps/desktop/package.json').version"`.
 - Last release tag: `git describe --tags --abbrev=0 --match 'v*'` (may not exist).
-  - If the tag exists and differs from `v<package.json version>`, stop and report the mismatch (the release workflow
-    requires the tag to match `package.json`).
+  - If the tag exists and differs from `v<apps/desktop/package.json version>`, stop and report the mismatch (the release workflow
+    requires the tag to match `apps/desktop/package.json`).
   - If the tag `v<new version>` already exists (step 3), stop.
 - Commits in the release: `git log <last tag>..HEAD --format='%h %s%n%b'` (no tag yet → `git log --format=...` of the
   whole history). **No commits since the last tag → stop: nothing to release.**
@@ -55,8 +55,8 @@ decided it), and the list of commits grouped as Features (`feat`) / Fixes (`fix`
 
 ## 4. Bump and verify
 
-1. `npm pkg set version=<new version>` (changes only `package.json`; pnpm's lockfile does not store the root version).
-2. `CI=true pnpm install --frozen-lockfile` — the changed `package.json` makes pnpm re-check the install before the next
+1. `npm pkg set version=<new version> --prefix apps/desktop` (changes only `apps/desktop/package.json`; pnpm's lockfile does not store workspace versions).
+2. `CI=true pnpm install --frozen-lockfile` — the changed `apps/desktop/package.json` makes pnpm re-check the install before the next
    `pnpm` script, and without `CI=true` that install waits for a confirmation nobody can answer (it hung the 0.2.0
    release). Should print "Already up to date".
 3. `CI=true pnpm check` — typecheck + lint + docs:check + tests, zero warnings. On failure: rollback and report.
@@ -64,7 +64,7 @@ decided it), and the list of commits grouped as Features (`feat`) / Fixes (`fix`
 ## 5. Build the installer
 
 ```bash
-rm -rf dist
+rm -rf apps/desktop/dist
 CI=true env -u ELECTRON_RUN_AS_NODE pnpm dist --publish never
 ```
 
@@ -74,11 +74,11 @@ CI=true env -u ELECTRON_RUN_AS_NODE pnpm dist --publish never
 - macOS: without `CSC_LINK`/`CSC_KEY_PASSWORD` (or a certificate in the Keychain) and the notarization variables the
   app comes out unsigned — fine for local testing, mention it in the report.
 - On failure: rollback and report the relevant part of the electron-builder output.
-- List what was produced: `ls -lh dist/ | grep '<new version>'` (installers named `Walph-<version>-<os>-<arch>.<ext>`).
+- List what was produced: `ls -lh apps/desktop/dist/ | grep '<new version>'` (installers named `Walph-<version>-<os>-<arch>.<ext>`).
 
 ## 6. Commit, tag and (with confirmation) push
 
-1. Commit only `package.json`, message per `.claude/git/commit.md` plus the attribution lines from the system:
+1. Commit only `apps/desktop/package.json`, message per `.claude/git/commit.md` plus the attribution lines from the system:
    `chore(build): bump version to <new version>` — body: the grouped commit list from step 3.
 2. Annotated tag on that commit: `git tag -a v<new version> -m "v<new version>"`.
 3. **Ask the user** (AskUserQuestion) whether to push now. Explain: pushing the tag starts `.github/workflows/release.yml`,
@@ -91,11 +91,11 @@ CI=true env -u ELECTRON_RUN_AS_NODE pnpm dist --publish never
 
 ## Rollback
 
-If anything fails after step 4.1 and before the commit: `git checkout -- package.json` and `rm -rf dist`. After the
+If anything fails after step 4.1 and before the commit: `git checkout -- apps/desktop/package.json` and `rm -rf apps/desktop/dist`. After the
 tag was created but before pushing, a failure needs `git tag -d v<new version>` and `git reset --hard HEAD~1` — only do
 it after telling the user. Never delete a tag that was already pushed.
 
 ## Report
 
-Short, in pt-BR: old → new version and why; check result; artifacts in `dist/` (name and size) and whether they are
+Short, in pt-BR: old → new version and why; check result; artifacts in `apps/desktop/dist/` (name and size) and whether they are
 signed; commit hash and tag; pushed or not (and the release workflow link if pushed).

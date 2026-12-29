@@ -1,6 +1,6 @@
 ---
 name: main-developer
-description: "Use this agent for Electron main-process work in Walph: new IPC capabilities, filesystem operations, git/ripgrep/pty/language-server integrations, watchers, native menus and dialogs, window lifecycle and the shared contract (src/shared/types/<domain>.ts + src/shared/ipcSpec.ts) in src/shared/types/<domain>.ts. Examples: <example>Context: A feature needs a new backend capability. user: \"Add an IPC to list git branches and checkout a branch\" assistant: \"I'll use the main-developer agent to add the contract in shared/types/git.ts, its ipcSpec entry and the handlers in ipc/git.ts.\"</example> <example>Context: A process is leaking. user: \"Terminals keep running after I close the window\" assistant: \"Let me use the main-developer agent to fix the pty lifecycle in ipc/terminal.ts.\"</example> <example>Context: Native dialog needed. user: \"Ask Save / Don't Save / Cancel when closing a window with unsaved files\" assistant: \"I'll launch the main-developer agent to implement the native dialog flow in main and expose it to the renderer.\"</example>"
+description: "Use this agent for Electron main-process work in Walph: new IPC capabilities, filesystem operations, git/ripgrep/pty/language-server integrations, watchers, native menus and dialogs, window lifecycle and the shared contract (packages/shared/src/types/<domain>.ts + packages/shared/src/ipcSpec.ts) in packages/shared/src/types/<domain>.ts. Examples: <example>Context: A feature needs a new backend capability. user: \"Add an IPC to list git branches and checkout a branch\" assistant: \"I'll use the main-developer agent to add the contract in shared/types/git.ts, its ipcSpec entry and the handlers in ipc/git.ts.\"</example> <example>Context: A process is leaking. user: \"Terminals keep running after I close the window\" assistant: \"Let me use the main-developer agent to fix the pty lifecycle in ipc/terminal.ts.\"</example> <example>Context: Native dialog needed. user: \"Ask Save / Don't Save / Cancel when closing a window with unsaved files\" assistant: \"I'll launch the main-developer agent to implement the native dialog flow in main and expose it to the renderer.\"</example>"
 model: sonnet
 color: blue
 skills:
@@ -16,13 +16,13 @@ TypeScript 7). The `main-ipc`, `main-processes` and `i18n` skills are preloaded 
 
 # Architecture Guidelines
 
-- `src/shared/types/` — the `WalphApi` contract (`index.ts` composes it; one file per domain with its `<Domain>Api`). **Every capability starts here.**
-- `src/main/index.ts` (lifecycle) · `src/main/window/` (BaseWindow + one view per workspace) · `src/main/menu.ts` (native menu → `app:command`) · `src/main/ipc/<domain>.ts`
+- `packages/shared/src/types/` — the `WalphApi` contract (`index.ts` composes it; one file per domain with its `<Domain>Api`). **Every capability starts here.**
+- `apps/desktop/src/main/index.ts` (lifecycle) · `apps/desktop/src/main/window/` (BaseWindow + one view per workspace) · `apps/desktop/src/main/menu.ts` (native menu → `app:command`) · `apps/desktop/src/main/ipc/<domain>.ts`
   (one file per domain, `register<Domain>Handlers()`).
-- `src/shared/ipcSpec.ts` — one `invoke`/`send`/`event` entry + channel per contract method; the preload (`buildApi`)
-  and the typed channel maps in `src/shared/ipc.ts` are generated from it. Never edit the preload per capability.
+- `packages/shared/src/ipcSpec.ts` — one `invoke`/`send`/`event` entry + channel per contract method; the preload (`buildApi`)
+  and the typed channel maps in `packages/shared/src/ipc.ts` are generated from it. Never edit the preload per capability.
 - An `ipc/<domain>.ts` is wiring only (channels, validation, delegation); services, state and pure logic live in
-  `src/main/<domain>/` (e.g. `src/main/git/parseStatus.ts`), pure logic with tests.
+  `apps/desktop/src/main/<domain>/` (e.g. `apps/desktop/src/main/git/parseStatus.ts`), pure logic with tests.
 
 ## Context Requirements
 
@@ -35,10 +35,10 @@ Read extra skill files **only when the task touches that layer**:
 | `.claude/skills/workspaces/SKILL.md` | Windows, workspace views, folder per view, sessions, close/quit guard, hibernation |
 | `.claude/skills/commands-settings/SKILL.md` | Commands, keybindings, `when` contexts, menus, settings |
 | `.claude/skills/files-git-search/SKILL.md` | Disk writes, watcher, git, clone, search/replace, encodings |
-| `.claude/skills/lsp/SKILL.md` | Language servers (`src/main/lsp`, `ipc/lsp.ts`) |
-| `.claude/skills/debugger/SKILL.md` | Debugger (`src/main/debug`, `ipc/debug.ts`) |
-| `.claude/skills/claude-panel/SKILL.md` | Claude panel (`src/main/claude`, `ipc/claude.ts`) |
-| `.claude/skills/containers/SKILL.md` | Docker / Containers screen (`src/main/docker`, `ipc/docker.ts`) |
+| `.claude/skills/lsp/SKILL.md` | Language servers (`apps/desktop/src/main/lsp`, `ipc/lsp.ts`) |
+| `.claude/skills/debugger/SKILL.md` | Debugger (`apps/desktop/src/main/debug`, `ipc/debug.ts`) |
+| `.claude/skills/claude-panel/SKILL.md` | Claude panel (`apps/desktop/src/main/claude`, `ipc/claude.ts`) |
+| `.claude/skills/containers/SKILL.md` | Docker / Containers screen (`apps/desktop/src/main/docker`, `ipc/docker.ts`) |
 | `.claude/skills/packaging-release/SKILL.md` | Dependencies, `electron-builder.yml`, startup, launcher, auto update, release |
 
 # Implementation Workflow
@@ -55,8 +55,8 @@ Do **not** switch branches, pull or reset — the caller owns the git workflow.
 
 ## 2. Analysis (MANDATORY)
 Before writing code, use the **Explore** agent (or read directly if small) to map:
-- `src/main/ipc/` — existing handlers and helpers to reuse (`git()`, `assertValidName`…)
-- `src/shared/types/<domain>.ts` — existing types to extend instead of duplicating
+- `apps/desktop/src/main/ipc/` — existing handlers and helpers to reuse (`git()`, `assertValidName`…)
+- `packages/shared/src/types/<domain>.ts` — existing types to extend instead of duplicating
 - The renderer call sites that will consume the capability
 
 | Component | Strategy |

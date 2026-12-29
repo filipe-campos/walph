@@ -1,6 +1,6 @@
-# Quality on every push and PR: typecheck + lint + unit tests (with coverage and minimum thresholds) and the E2E suite
-# on Linux (windows under Xvfb, in shards); unit tests and build also on macOS and Windows (paths, case-insensitive,
-# CRLF). Every night (and on demand) the E2E suite also runs on macOS and Windows, and the packaged app is tested on
+# Quality on every push and PR: typecheck + lint + unit tests (with coverage and minimum thresholds), the desktop E2E
+# suite on Linux (windows under Xvfb, in shards), the web app E2E and the relay image; unit tests and build also on
+# macOS and Windows (paths, case-insensitive, CRLF). Every night (and on demand) the E2E suite also runs on macOS and Windows, and the packaged app is tested on
 # Linux.
 name: CI
 
@@ -70,15 +70,47 @@ jobs:
       - run: pnpm build
 
       - name: E2E
-        run: xvfb-run --auto-servernum --server-args="-screen 0 1440x900x24" pnpm exec playwright test --shard=${{ matrix.shard }}/3
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1440x900x24" pnpm --filter walph exec playwright test --shard=${{ matrix.shard }}/3
 
       - name: Playwright report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-results-linux-${{ matrix.shard }}
-          path: test-results/
+          path: apps/desktop/test-results/
           retention-days: 7
+
+  # The remote web app in Chromium against an in-process relay and a fake desktop (apps/web/e2e).
+  e2e-web:
+    name: e2e web (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+
+      - run: pnpm --filter @walph/web exec playwright install --with-deps chromium
+
+      - run: pnpm test:e2e:web
+
+      - name: Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results-web
+          path: apps/web/test-results/
+          retention-days: 7
+
+  # The relay image (relay + web app build) the way it is deployed; nothing is pushed.
+  docker:
+    name: relay image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - run: docker build -f apps/api/Dockerfile -t walph-relay:ci .
 
   # Unit tests and build (no E2E): the build catches packaging and native module regressions before the release.
   unit:
@@ -124,7 +156,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: playwright-results-${{ matrix.os }}
-          path: test-results/
+          path: apps/desktop/test-results/
           retention-days: 7
 
   # The packaged app (asar, native binaries in asarUnpack, ripgrep and node-pty) without building an installer.
@@ -142,17 +174,17 @@ jobs:
 
       - run: pnpm build
 
-      - run: pnpm exec electron-builder --linux --dir --publish never
+      - run: pnpm --filter walph exec electron-builder --linux --dir --publish never
 
       - name: E2E of the packaged app
         env:
-          WALPH_PACKAGED_EXE: ${{ github.workspace }}/dist/linux-unpacked/walph
-        run: xvfb-run --auto-servernum --server-args="-screen 0 1440x900x24" pnpm exec playwright test e2e/packaged.spec.ts
+          WALPH_PACKAGED_EXE: ${{ github.workspace }}/apps/desktop/dist/linux-unpacked/walph
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1440x900x24" pnpm --filter walph exec playwright test e2e/packaged.spec.ts
 
       - name: Playwright report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-results-packaged
-          path: test-results/
+          path: apps/desktop/test-results/
           retention-days: 7

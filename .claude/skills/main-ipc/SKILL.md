@@ -1,12 +1,12 @@
 ---
 name: main-ipc
-description: IPC patterns between the Electron main process and the renderer (typed contract in src/shared/types/<domain>.ts, runtime channel spec in src/shared/ipcSpec.ts, ipcMain handlers in src/main/ipc, generated contextBridge in src/preload, consumption in the store). Use when creating or reviewing any capability that crosses main ↔ renderer, a new IPC channel, or an event sent from main to the window.
+description: IPC patterns between the Electron main process and the renderer (typed contract in packages/shared/src/types/<domain>.ts, runtime channel spec in packages/shared/src/ipcSpec.ts, ipcMain handlers in apps/desktop/src/main/ipc, generated contextBridge in apps/desktop/src/preload, consumption in the store). Use when creating or reviewing any capability that crosses main ↔ renderer, a new IPC channel, or an event sent from main to the window.
 ---
 
 # Main ↔ Renderer IPC
 
 The renderer runs with `contextIsolation: true`, `sandbox: true` and `nodeIntegration: false`. Everything that needs Node
-goes through `window.api`, typed as `WalphApi` in `src/shared/types/index.ts` (composed of each domain's `<Domain>Api`). **Never relax these options.**
+goes through `window.api`, typed as `WalphApi` in `packages/shared/src/types/index.ts` (composed of each domain's `<Domain>Api`). **Never relax these options.**
 
 ## Rules
 
@@ -18,9 +18,9 @@ goes through `window.api`, typed as `WalphApi` in `src/shared/types/index.ts` (c
   and shown in the UI with `attempt(fn, { format })` (`renderer/src/attempt.ts`, built on `notify(errorMessage(err))`).
 - Non-trivial logic (parsers, mappers) lives in a pure module next to the handler, with tests.
 
-## 1. Contract — `src/shared/types/<domain>.ts`
+## 1. Contract — `packages/shared/src/types/<domain>.ts`
 
-Add data types and the method to the domain file's `<Domain>Api` interface (`types/git.ts` → `GitApi`); `types/index.ts`
+Add data types and the method to the domain file's `<Domain>Api` interface (`packages/shared/src/types/git.ts` → `GitApi`); `types/index.ts`
 re-exports every type and composes `WalphApi`, so imports stay `@shared/types`. A new domain = new file + a member in
 `WalphApi` + a re-export in `index.ts`. Document units and conventions in comments
 (absolute path, 1-based line, UTF-16 offset…).
@@ -44,7 +44,7 @@ export interface WalphApi {
 }
 ```
 
-## 2. Spec entry — `src/shared/ipcSpec.ts`
+## 2. Spec entry — `packages/shared/src/ipcSpec.ts`
 
 `ipcSpec` is the ONE runtime description of the IPC: it mirrors the `WalphApi` tree (`git: { branches: invoke('git:branches') }`)
 and each method declares its kind and channel. Kinds: `invoke(channel)` (renderer → main with a reply; the contract
@@ -63,7 +63,7 @@ Everything else is derived, nothing is retyped:
 - `IpcSpec` (mapped type over `WalphApi`) is the shape the spec must satisfy (`satisfies IpcSpec`): a contract method
   missing from the spec, an extra entry, or the wrong kind for the signature (`invoke` on a method that returns `void`,
   `send` on an `onXxx`…) fails `pnpm typecheck`.
-- `src/shared/ipc.ts` derives `IpcInvoke` (`{ args, result }`), `IpcSend` (args) and `IpcEvents` (listener args) from the
+- `packages/shared/src/ipc.ts` derives `IpcInvoke` (`{ args, result }`), `IpcSend` (args) and `IpcEvents` (listener args) from the
   spec + the `<Domain>Api` signatures, plus `IPC_CHANNELS` (`invoke`/`send`/`event` lists, used by
   `main/ipc/registry.test.ts`). Handlers get them through `handle`/`on` (`ipc/typed.ts`) and `send` (`window/send.ts`).
   Handler args stay `unknown` (validate with `assert*`/`parse*`); the helpers only check channel name, arity and return type.
@@ -72,10 +72,10 @@ Everything else is derived, nothing is retyped:
   name added to `PreloadOnly` in `ipcSpec.ts` and the code in the preload.
 - `ipcSpec.test.ts` fails on a channel declared twice or not shaped `domain:action`. `ipcSpec.ts` imports no `electron`.
 
-## 3. Handler — `src/main/ipc/<domain>.ts`
+## 3. Handler — `apps/desktop/src/main/ipc/<domain>.ts`
 
-One file per domain exporting `register<Domain>Handlers()`, called from `src/main/index.ts`. The file is **wiring
-only**: channel names, argument validation and delegation. State, services and processes live in `src/main/<domain>/`
+One file per domain exporting `register<Domain>Handlers()`, called from `apps/desktop/src/main/index.ts`. The file is **wiring
+only**: channel names, argument validation and delegation. State, services and processes live in `apps/desktop/src/main/<domain>/`
 (`git/ops/*.ts`, `settings/service.ts`, `recent/store.ts`, `terminal/create.ts`, `window/closeController.ts`…) so they
 are testable without `ipcMain`. Domain modules import each other directly (`settings/state`, never `ipc/settings`);
 nothing outside `ipc/**`, `index.ts` and `menu.ts` imports `ipc/*`, and an `ipc/<domain>.ts` imports no sibling
@@ -113,14 +113,14 @@ Never call `ipcMain.handle/on` or `wc.send('…')` directly: use `handle` / `on`
 - Listener sets of the main process (`onSettingsChange`, `onRecentChange`, `onWorkspaceEvent`…) are
   `createEmitter<[Args]>('scope')` from `util/emitter.ts`: `on` returns the unsubscribe and `emit` isolates listener
   errors. Never keep a `new Set<(…) => void>()` of callbacks by hand.
-- Main logs through `createLog('scope')` from `log.ts` (`warn`/`error`); `console` is lint-banned in `src/main` outside
+- Main logs through `createLog('scope')` from `log.ts` (`warn`/`error`); `console` is lint-banned in `apps/desktop/src/main` outside
   `log.ts` and tests.
 - Native dialogs go through `window/nativeUi.ts`: `showMessageBoxFor`, `showOpenDialogFor`, `showSaveDialogFor`,
   `confirmDestructive` (Enter/Esc cancel), `pickFolder`, `popupChoice`; never `dialog.show*` or `windowOf` in a handler.
   A dialog on behalf of a view without a window is not shown (resolves as cancelled); only `wc` null (app-level, macOS
   without a window) shows a parentless dialog.
 
-## 4. Bridge — generated, `src/preload/buildApi.ts`
+## 4. Bridge — generated, `apps/desktop/src/preload/buildApi.ts`
 
 `buildApi(ipcSpec, ipcRenderer)` walks the spec and turns each entry into `ipcRenderer.invoke` / `send` / `on` (the
 event wrapper drops the Electron event, passes only the payload and returns the unsubscribe). `preload/index.ts` spreads
@@ -179,13 +179,13 @@ Four shapes coexist on purpose. Pick by what the renderer must do with the failu
 | **`boolean` ack** | A request/response protocol where `false` means "main refused, keep your pending UI" and the renderer must recover state. Document what `false` means on the contract. | `claude.respond` |
 
 Rules:
-- **`UserError`** (`src/main/errors.ts`) is the only error class whose message is meant for the user: every translated
+- **`UserError`** (`apps/desktop/src/main/errors.ts`) is the only error class whose message is meant for the user: every translated
   message (validators in `validate/args.ts`, `fs/validate.ts`, domain errors, `GitCommandError`, `DockerError`,
   `AlreadyExistsError`, `ServerResponseError`…) is a `UserError`; a plain `new Error(t()…)` is a bug. Any error that
   can cross IPC and carries text for the user (classified git/docker output, a `message()` callback) must be a
   `UserError` too. Lint enforces the common case: `no-restricted-syntax` in `eslint.config.mjs` (`USER_ERROR_SYNTAX`,
-  `src/main/**` outside tests) rejects `new Error(...)` whose arguments call `t()`; text held in a variable is on you. Its `name` stays `Error` on purpose
-  (Electron serializes `${name}: ${message}` and the renderer's `errorMessage` (`lib/errors.ts`) strips that prefix).
+  `apps/desktop/src/main/**` outside tests) rejects `new Error(...)` whose arguments call `t()`; text held in a variable is on you. Its `name` stays `Error` on purpose
+  (Electron serializes `${name}: ${message}` and the renderer's `errorMessage` (`packages/ui/src/lib/errors.ts`) strips that prefix).
 - **The error boundary is `handle` in `ipc/typed.ts`**: a `UserError` crosses as is; anything else (a raw `ENOENT`, a
   bug) is logged with `log.error(channel, err)` and replaced by `UserError(t().common.unexpectedError(message))`. A
   rejected promise is rewritten in place and the handler's own promise is returned: never chain (`.catch`/`await`) in
@@ -223,12 +223,12 @@ Rules:
 - Names coming from the UI (create/rename) go through `assertValidName` (no `/`, `\`, `.`, `..`).
 - Deleting always uses `shell.trashItem` (reversible) — never `fs.rm`.
 - `shell.openExternal` only for `http:`, `https:` and `mailto:` URLs (parsed with `new URL`).
-- Never load remote content in the window. The CSP lives in `src/renderer/index.html`.
+- Never load remote content in the window. The CSP lives in `apps/desktop/src/renderer/index.html`.
 - **`fs:writeFile` is gated per view** (`assertWritable`, `fs/writeAccess.ts`). It writes a path only if it is (1) inside
   the view folder (`resolveInsideRoot`, so a symlink or a dangling link that leaves the folder does not count) or (2) a
   file main itself read for that view: `fs:readText` registers the path after a successful read, and every file tab
   loads through it. The list is a `PathAllowlist` (`fs/pathAllowlist.ts`) per view (`createViewPathAllowlist`,
-  `window/viewPathAllowlist.ts`): keyed by `pathKey` (`shared/pathCompare.ts`), pinned to the canonical path
+  `window/viewPathAllowlist.ts`): keyed by `pathKey` (`packages/shared/src/pathCompare.ts`), pinned to the canonical path
   (`canonicalPath` in `fs/paths.ts`: nearest existing ancestor by `realpath`, dangling links followed), so a link
   re-pointed after the read is rejected (`writeTargetChanged`); no TTL, capped at 10 000 entries, dropped on view reset
   and on a folder change (`onWindowRootChange`). A rejected path throws `files.errors.writeNotAllowed`. Rules for new code:
@@ -246,7 +246,7 @@ Rules:
 
 ## Checklist
 
-- [ ] Type in `shared/types/<domain>.ts`, entry in `shared/ipcSpec.ts`, handler registered (and its `register*Handlers` in `registry.test.ts` if new), `pnpm typecheck` green
+- [ ] Type in `packages/shared/src/types/<domain>.ts`, entry in `packages/shared/src/ipcSpec.ts`, handler registered (and its `register*Handlers` in `registry.test.ts` if new), `pnpm typecheck` green
 - [ ] Errors reach the user with a translated message (`t()`, all three languages), in the shape of the "Error convention" table
 - [ ] Per-window resources released when the window closes
 - [ ] Inputs from the renderer validated in main (a write channel outside the view folder goes through `assertWritable`)

@@ -1,0 +1,19 @@
+/*
+ * Styles of the shared UI, in cascade order. An app that mounts the shared components imports this file (and
+ * `fonts.ts`) and sets `data-theme="light"` on the root element for the light palette. The desktop imports the files
+ * one by one from its own `styles.css`, because its stylesheets sit between them.
+ */
+@import './tokens.css';
+@import './base.css';
+@import './controls.css';
+@import './components.css';
+@import './markdown.css';
+@import './claude-tabs.css';
+@import './claude-timeline.css';
+@import './claude-cards.css';
+@import './claude-prompt.css';
+@import './claude-panels.css';
+@import './mcp.css';
+@import './usage.css';
+@import './claude-events.css';
+@import './motion.css';

@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": ["node", "electron-vite/node"],
+    "strict": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": true,
+    "paths": { "@shared/*": ["../../packages/shared/src/*"] }
+  },
+  "include": ["electron.vite.config.ts", "src/main/**/*", "src/preload/**/*", "../../packages/shared/src/**/*"],
+  // Tests live in tsconfig.node.test.json, without noUncheckedIndexedAccess (high cost, little gain in tests).
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/main/testing/**",
+    "src/main/claude/testing/**",
+    "../../packages/shared/src/**/*.test.ts"
+  ]
+}

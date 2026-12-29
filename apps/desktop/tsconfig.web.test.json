@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.web.json",
+  "compilerOptions": { "noUncheckedIndexedAccess": false },
+  "include": [
+    "src/renderer/src/**/*",
+    "src/preload/index.d.ts",
+    "../../packages/shared/src/**/*",
+    "../../packages/ui/src/**/*"
+  ],
+  "exclude": [
+    "../../packages/shared/src/**/*.test.ts",
+    "../../packages/ui/src/**/*.test.ts",
+    "../../packages/ui/src/**/*.test.tsx",
+    "../../packages/ui/src/test/setup.ts"
+  ]
+}

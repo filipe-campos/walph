@@ -1,6 +1,6 @@
 ---
 name: packaging-release
-description: Packaging and release patterns: pnpm/Electron install quirks, native binaries and asarUnpack, single instance per userData, the generated walph launcher, auto update with electron-updater and the per-OS release workflow. Use when changing package.json dependencies, electron-builder.yml, electron.vite.config.ts, src/main/index.ts startup, ipc/cli.ts, ipc/update.ts or the release pipeline.
+description: Packaging and release patterns: pnpm/Electron install quirks, native binaries and asarUnpack, single instance per userData, the generated walph launcher, auto update with electron-updater and the per-OS release workflow. Use when changing package.json dependencies, electron-builder.yml, electron.vite.config.ts, apps/desktop/src/main/index.ts startup, ipc/cli.ts, ipc/update.ts or the release pipeline.
 ---
 
 # Packaging and release
@@ -24,7 +24,7 @@ Run `/release` to ship; `pnpm dist` builds the installer for the current OS into
 - Native binaries (node-pty, ripgrep, the Claude CLI) must be listed in `asarUnpack` in `electron-builder.yml`.
 - electron-builder always drops `*.d.ts` (and other `excludedExts`) from `node_modules`; a `files` pattern can't bring
   them back, only the `onNodeModuleFile` hook (`scripts/keep-tsserver-libs.mjs` keeps the tsserver `lib.*.d.ts`;
-  without them every built-in type is missing). `e2e/packaged.spec.ts` checks they are packaged.
+  without them every built-in type is missing). `apps/desktop/e2e/packaged.spec.ts` checks they are packaged.
 
 ## Packaging
 
@@ -48,7 +48,7 @@ Run `/release` to ship; `pnpm dist` builds the installer for the current OS into
   run `pnpm build`.
 - `ci.yml` layout: `check` (typecheck, lint, knip, docs, coverage with thresholds), `e2e-linux` (3 Playwright shards),
   `unit` (macOS/Windows `pnpm test` + `pnpm build`); nightly and `workflow_dispatch` add `e2e-desktop` (full E2E on
-  macOS/Windows) and `packaged` (`electron-builder --linux --dir` + `e2e/packaged.spec.ts`). Shared setup lives in
+  macOS/Windows) and `packaged` (`electron-builder --linux --dir` + `apps/desktop/e2e/packaged.spec.ts`). Shared setup lives in
   `.github/actions/setup/action.yml` (`electron-display: 'true'` for Linux jobs that open the app). The concurrency
   group includes the event name so a nightly run never cancels the push run the release gate needs.
-- Tests of the packaged app: `WALPH_PACKAGED_EXE=<exe> pnpm exec playwright test e2e/packaged.spec.ts`.
+- Tests of the packaged app: `WALPH_PACKAGED_EXE=<exe> pnpm exec playwright test apps/desktop/e2e/packaged.spec.ts`.

@@ -31,7 +31,7 @@ if [ -n "${WALPH_USER_DATA_DIR:-}" ]; then
   USERDATA=("--user-data-dir=$(cd "$WALPH_USER_DATA_DIR" && pwd)")
 fi
 
-cd "$REPO"
+cd "$REPO/apps/desktop"
 # ELECTRON_RUN_AS_NODE inherited from VS Code/Claude Code would make Electron run as plain Node.
 env -u ELECTRON_RUN_AS_NODE nohup pnpm exec electron-vite dev -- ${FOLDER[@]+"${FOLDER[@]}"} \
   ${USERDATA[@]+"${USERDATA[@]}"} \

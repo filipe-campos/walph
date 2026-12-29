@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": { "noUncheckedIndexedAccess": false },
+  "include": ["src/**/*", "../../packages/shared/src/**/*", "../../packages/ui/src/**/*"],
+  "exclude": [
+    "src/sw/**",
+    "../../packages/shared/src/**/*.test.ts",
+    "../../packages/ui/src/**/*.test.ts",
+    "../../packages/ui/src/**/*.test.tsx"
+  ]
+}

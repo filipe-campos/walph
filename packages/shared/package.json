@@ -1,0 +1,9 @@
+{
+  "name": "@walph/shared",
+  "private": true,
+  "license": "MIT",
+  "description": "Contract, i18n catalogs and pure helpers shared by the Walph apps (source only, consumed through the @shared/* alias)",
+  "devDependencies": {
+    "@codemirror/state": "^6.7.6"
+  }
+}

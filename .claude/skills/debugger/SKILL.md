@@ -1,9 +1,9 @@
 ---
 name: debugger
-description: Debugger patterns (Debug Adapter Protocol): the DAP client owned per view (src/main/debug, ipc/debug.ts), adapters from debug.adapters (stdio or local TCP), session lifecycle and timeouts, launch.json parsing and variable substitution, runInTerminal tickets, startDebugging child sessions, breakpoints, and the renderer side (Run and Debug view, toolbar, Debug Console, breakpoint gutter). Use when creating or reviewing anything in src/main/debug, ipc/debug.ts, debugActions.ts, components/debug or components/editor/breakpointGutter.ts.
+description: Debugger patterns (Debug Adapter Protocol): the DAP client owned per view (apps/desktop/src/main/debug, ipc/debug.ts), adapters from debug.adapters (stdio or local TCP), session lifecycle and timeouts, launch.json parsing and variable substitution, runInTerminal tickets, startDebugging child sessions, breakpoints, and the renderer side (Run and Debug view, toolbar, Debug Console, breakpoint gutter). Use when creating or reviewing anything in apps/desktop/src/main/debug, ipc/debug.ts, debugActions.ts, components/debug or components/editor/breakpointGutter.ts.
 ---
 
-# Debugger (`src/main/debug`, `ipc/debug.ts`)
+# Debugger (`apps/desktop/src/main/debug`, `ipc/debug.ts`)
 
 Generic over the Debug Adapter Protocol, built like LSP (`lsp` skill): adapters are external processes owned per
 workspace view, their output is untrusted and normalized at the boundary, every request has a deadline.
@@ -31,7 +31,7 @@ workspace view, their output is untrusted and normalized at the boundary, every 
 - **Ownership:** one manager per view (`createViewRegistry`, key `debug`); a view reset disposes it (short graceful stop,
   then kill), a folder change calls `resetForFolder` (stops the sessions, forgets the breakpoints), `will-quit` calls
   `killAllDebug` (the adapters are `spawnGroup` processes, so `killAllSpawnedGroups` also sweeps them).
-- **`debug.adapters` is user-only** (it runs programs): validated by `isValidDebugAdapter` in `shared/settings.ts`
+- **`debug.adapters` is user-only** (it runs programs): validated by `isValidDebugAdapter` in `packages/shared/src/settings.ts`
   (`command` like `terminal.shell`, `tcp` requires `${port}` in `args`, `env` like `claude.env`). The executable is
   resolved with `resolveExecutable` on the login-shell PATH (`effectivePath`), env through `buildChildEnv`.
 - **Timeouts** (`DAP_TIMEOUTS`): initialize 15 s, launch/attach 60 s, requests 10 s, evaluate 15 s, terminate/
@@ -67,7 +67,7 @@ workspace view, their output is untrusted and normalized at the boundary, every 
 
 ## Renderer
 
-- State: `types/debug.ts` / `state/debug.ts` (scoped per folder). Actions: `debugActions.ts` (sessions, events from
+- State: `apps/desktop/src/renderer/src/types/debug.ts` / `state/debug.ts` (scoped per folder). Actions: `debugActions.ts` (sessions, events from
   `api.debug.onEvent`, focused session/frame, watches, console, the `inDebugMode` context) and
   `debugBreakpointActions.ts` (breakpoints per path, pushed with `debug.setBreakpoints` and saved in the session).
   Pure logic in `lib/debugBreakpoints.ts`, `lib/debugConsole.ts`, `lib/debugSessions.ts`.

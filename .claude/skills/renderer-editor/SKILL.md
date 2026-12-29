@@ -1,9 +1,9 @@
 ---
 name: renderer-editor
-description: CodeMirror 6 patterns in Walph (one EditorView per editor group, one document per tab with a mirror state for split views, language compartments, dirty tracking, reveal/selection, diff view with @codemirror/merge, position conventions). Use when creating or reviewing anything in src/renderer/src/components/editor or any editor extension (LSP, gutter, settings).
+description: CodeMirror 6 patterns in Walph (one EditorView per editor group, one document per tab with a mirror state for split views, language compartments, dirty tracking, reveal/selection, diff view with @codemirror/merge, position conventions). Use when creating or reviewing anything in apps/desktop/src/renderer/src/components/editor or any editor extension (LSP, gutter, settings).
 ---
 
-# Editor (`src/renderer/src/components/editor`)
+# Editor (`apps/desktop/src/renderer/src/components/editor`)
 
 ## Architecture
 
@@ -56,7 +56,7 @@ description: CodeMirror 6 patterns in Walph (one EditorView per editor group, on
 
 - `tabs` is the list of tab ENTITIES (one per file/diff/preview); `editorGroups` (`lib/editorGroups.ts`, pure) hold
   `tabIds` + the active tab per group, in the grid's reading order, and `editorLayout` is the split tree
-  (`shared/editorLayout.ts`: leaves `{ group }`, nodes `{ direction: 'row' | 'column', children, sizes }` with fractions
+  (`packages/shared/src/editorLayout.ts`: leaves `{ group }`, nodes `{ direction: 'row' | 'column', children, sizes }` with fractions
   summing to 1). Both are written only by `commitGroups` in `store.ts` (which also reconciles the tree with the groups);
   `activeTabId` mirrors the active group's active tab. A tab entity dies (dirty prompt, LSP close) only when no group
   shows it.
@@ -103,7 +103,7 @@ description: CodeMirror 6 patterns in Walph (one EditorView per editor group, on
 - Per-tab extensions go into `extensionsFor(tabId)`. Theme/visual extensions go into `setup.ts` (`editorTheme`).
 - Anything reconfigurable at runtime (language, settings, LSP) uses a **`Compartment`** and
   `view.dispatch({ effects: compartment.reconfigure(…) })` — never recreate the state.
-- **Adding an editor option**: declare the setting in `shared/settings.ts`, put its extension in a compartment
+- **Adding an editor option**: declare the setting in `packages/shared/src/settings.ts`, put its extension in a compartment
   in `setup.ts` (`editorConfigExtension`, `themeCompartment`), expose a setter in `documentConfig.ts`
   (`setEditorConfig` / `setEditorTheme`) that reconfigures the visible view **and** the stored states of hidden tabs
   (`reconfigureAll`), and call it from `appearance.ts`. New tabs get the current value from `extensionsFor` (`documentStore.ts`). Font
@@ -175,7 +175,7 @@ const from = Math.min(line.from + reveal.column, line.to)
   kept in `snippetChoices.ts` (`choiceField`), found by simulating `nextSnippetField` on the inserted state; selecting the
   field opens the completion with the options and the other sources (LSP, user snippets, Emmet) return `null` there
   (`choiceAt`). Tabstop transforms are plain mirrors; nested placeholders flatten into the outer one.
-- User snippets come from main (`src/main/snippets/`: `<userData>/snippets/<languageId>.json`, `*.code-snippets` with
+- User snippets come from main (`apps/desktop/src/main/snippets/`: `<userData>/snippets/<languageId>.json`, `*.code-snippets` with
   `scope`, and the view folder's `.vscode/*.code-snippets`; parsed as untrusted JSONC, watched, pushed as
   `snippets:changed`) into the store (`snippets` slice, `snippetActions.ts`). Editor extensions read them through
   `snippetHost` (bound by `snippetActions.ts`, like `lspHost`); the tab's VS Code `languageId` is `lib/languageId.ts`.

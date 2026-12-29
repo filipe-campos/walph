@@ -1,7 +1,12 @@
+packages:
+  - apps/*
+  - packages/*
 allowBuilds:
   # Prebuilds come from the optional per-platform packages; the install script only compiles with build_from_source
   '@parcel/watcher': false
   electron-winstaller: false
+  # tsx (relay dev server) loads the per-platform esbuild binary; the install script only re-checks it
+  esbuild: false
   node-pty: true
 minimumReleaseAgeExclude:
   - '@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.355'

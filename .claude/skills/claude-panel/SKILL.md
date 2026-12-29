@@ -1,11 +1,11 @@
 ---
 name: claude-panel
-description: Patterns of the Claude Code panel: Agent SDK conversations owned per view (src/main/claude, ipc/claude.ts), permission/question/elicitation cards, sessions (favorites, titles, rewind), prompt attachments and the / menu, the /mcp manager, session status and OS notifications, and the fake SDK for E2E. Use when creating or reviewing anything in src/main/claude, ipc/claude.ts, components/claude or the renderer `claude*.ts` modules.
+description: Patterns of the Claude Code panel: Agent SDK conversations owned per view (apps/desktop/src/main/claude, ipc/claude.ts), permission/question/elicitation cards, sessions (favorites, titles, rewind), prompt attachments and the / menu, the /mcp manager, session status and OS notifications, and the fake SDK for E2E. Use when creating or reviewing anything in apps/desktop/src/main/claude, ipc/claude.ts, components/claude or the renderer `claude*.ts` modules.
 ---
 
-# Claude panel (`src/main/claude`, `components/claude`)
+# Claude panel (`apps/desktop/src/main/claude`, `components/claude`)
 
-Main runs the Agent SDK; the renderer (the `claude*.ts` modules in `src/renderer/src`, `components/claude/`) only renders events and answers
+Main runs the Agent SDK; the renderer (the `claude*.ts` modules in `apps/desktop/src/renderer/src`, `components/claude/`) only renders events and answers
 requests. Everything from the CLI, the SDK, MCP servers and Claude itself is untrusted.
 
 ## Conversations and the CLI
@@ -62,7 +62,7 @@ requests. Everything from the CLI, the SDK, MCP servers and Claude itself is unt
 - The in-process MCP server `walph` (`claude/ideServer.ts`) is in `allowedTools`: the SDK's
   `CLAUDE_SDK_CAN_USE_TOOL_SHADOWED` warning is expected (`openDiff` has its own approval).
 
-## Renderer modules (`src/renderer/src/claude*.ts`)
+## Renderer modules (`apps/desktop/src/renderer/src/claude*.ts`)
 
 Flat modules beside `store.ts`, listed in dependency order: each imports only modules above it in this table, so there are no cycles (only cycles are lint-enforced, not the order). Components import from
 the owning module, there is no barrel.
@@ -90,15 +90,22 @@ Pure conversation logic lives in `lib/`, store-free, one module per concern (eac
 
 | Module | Owns |
 |---|---|
-| `lib/claudeConversation.ts` | `ClaudeConversation` and its types, `createConversation`/`createDormantConversation`, `userText`, queued and permission helpers (`addQueued`, `bindQueuedUuid`, `removeQueued`, `removePermission`), `setUserTitle`, `loadStep`, background task labels |
-| `lib/claudeReducer.ts` | `reduceEvent`: the single reducer of main's `ClaudeEvent`s over a conversation |
-| `lib/claudeTimeline.ts` | `buildTimeline` and `TimelineItem` (messages flattened into screen items, `resultCache` keeps tool results referentially stable) |
+| `packages/shared/src/claude/conversation.ts` | `ClaudeConversation` and its types, `createConversation`/`createDormantConversation`, `userText`, queued and permission helpers (`addQueued`, `bindQueuedUuid`, `removeQueued`, `removePermission`), `setUserTitle`, `loadStep`, background task labels |
+| `packages/shared/src/claude/reducer.ts` | `reduceEvent`: the single reducer of main's `ClaudeEvent`s over a conversation |
+| `packages/ui/src/claude/lib/claudeTimeline.ts` | `buildTimeline` and `TimelineItem` (messages flattened into screen items, `resultCache` keeps tool results referentially stable) |
 | `lib/claudeSessionTabs.ts` | `sessionClaudeTabs` and `sameSessionFields`: the conversation tabs saved in the workspace session |
 
-Timeline pieces live in `components/claude/timeline/` (`ItemView` with the `sameItemProps` memo comparison, `UserMessage`
+The conversation UI (timeline, cards, chips, markdown and its pure `lib/`) lives in `packages/ui/src/claude`, shared with
+the web app: it reads the conversation and acts on it only through the `ClaudeHost` (`claudeHost.ts`), which the desktop
+implements in `hosts.ts` and mounts in `components/HostProviders.tsx`; a control whose capability the host lacks
+(`openPath`, `reviewChangedFile`, `rewind`, `focusPrompt`, `editReview`) is not rendered. A new shared component never
+imports the store or an action: it asks the host, and a new host member is added to the interface, to `hosts.ts` and to
+`fakeClaudeHost` (`packages/ui/src/test/hosts.tsx`).
+
+Timeline pieces live in `packages/ui/src/claude/timeline/` (`ItemView` with the `sameItemProps` memo comparison, `UserMessage`
 + `UserText`, `PinnedPrompt`, `TurnSummary`, `BackgroundTasks`, `RetryLine`, `ThinkIndicators`, `MessageTime`); `Timeline.tsx`
 composes them. The prompt box is `PromptBox.tsx` (JSX and wiring) over `usePromptText` (draft, caret, history ref, the
-`registerPrompt` bridge), `usePromptMenus` (`@`/`/` menus and their loads) and `promptKeyAction` in `lib/claudePrompt.ts`
+`registerPrompt` bridge), `usePromptMenus` (`@`/`/` menus and their loads) and `promptKeyAction` in `packages/ui/src/claude/lib/claudePrompt.ts`
 (pure: which action a key triggers; menu arrows stay in `useActiveDescendant`).
 
 A lower module never calls a higher one: what several need goes down (`startQueue`, `earlyEvents`), what needs
@@ -141,7 +148,7 @@ everything goes up (`claudeReactions.ts`).
   to `<root>/.claude/settings.local.json` (`localPermissions.ts`, never a path from the renderer, invalid file never
   overwritten) + `.git/info/exclude` when new (`gitExclude.ts`).
 - Non-fatal warnings use the `notice` event (toast), never `error`.
-- Turn `+N −N` comes from the tool blocks (`lib/claudeTurnSummary.ts`, LCS with a per-turn budget).
+- Turn `+N −N` comes from the tool blocks (`packages/ui/src/claude/lib/claudeTurnSummary.ts`, LCS with a per-turn budget).
 - Fake SDK: persistent session store (`WALPH_FAKE_CLAUDE_STORE`), steps `toolCall`/`toolResult`/`subagentMessage`,
   `permission.suggestions`.
 - Native save dialogs are stubbed in E2E via `electronApp.evaluate`.
@@ -163,17 +170,19 @@ everything goes up (`claudeReactions.ts`).
   `setPermissionMode`, `applyFlagSettings`).
 - The execution modes keep the design system's English names (Manual · Edit automatically · Plan · Auto · Bypass
   permissions, as in Claude Code): the same labels in every language on purpose; descriptions are translated.
-- Prompt-bar menus use `ChipMenu` + `common/useMenuPopup.ts` (shared with `DropdownMenu`).
+- Prompt-bar menus use `ChipMenu` + `packages/ui/src/components/useMenuPopup.ts` (shared with `DropdownMenu`).
 - Favorite commands (strip above the prompt, `FavoriteCommands.tsx`) live in the app per folder
   (`claude/favoriteCommands.ts`, `<userData>/claude/favorite-commands/<sha256>.json`, never in the repo);
-  `shared/favoriteCommands.ts` validates names/icons and the IPC takes the renderer's `root` and refuses if the view
+  `packages/shared/src/favoriteCommands.ts` validates names/icons and the IPC takes the renderer's `root` and refuses if the view
   changed folder.
-- Tool rows (`ToolRow.tsx`) come from the pure `lib/claudeToolRow.ts` (icon + past-tense verb, capped detail lines).
+- Tool rows (`ToolRow.tsx`) come from the pure `claude/lib/claudeToolRow.ts` (icon + past-tense verb, capped detail lines).
 
 ## MCP manager (`/mcp`)
 
 - A bare `/mcp` is intercepted in `sendPrompt` (like `/clear`) and opens `components/claude/mcp/McpModal.tsx` (`overlay`
-  `{ kind: 'mcp', conversationId }`, one modal at a time; also ⋯ menu and `claude.manageMcp`).
+  `{ kind: 'mcp', conversationId }`, one modal at a time; also ⋯ menu and `claude.manageMcp`), a thin wrapper over the
+  shared `packages/ui/src/claude/mcp/McpManager.tsx` fed by an `McpHost` (`desktopMcpHost` in `claudeMcpActions.ts`;
+  the web app has its own host over the relay).
 - Status/toggle/reconnect/OAuth go through the SDK `Query` (`mcpAuthenticate`/`mcpClearAuth`/`mcpSubmitOAuthCallbackUrl`
   are untyped: cast + feature-detect; the CLI never opens the browser, main does, `http(s)` only).
 - Add/remove are persistent through the CLI (`claude/cliRunner.ts`: `claude mcp add-json|remove -s <scope> --`, bundled
@@ -194,7 +203,7 @@ everything goes up (`claudeReactions.ts`).
 - `claude/elicitation.ts` normalizes the untrusted schema (flat subset, ≤ 20 fields,
   `__proto__`/`constructor`/`prototype` refused; anything else is declined with a `notice`, never half-shown); url mode
   is opened by MAIN (http(s) only, no credentials; `openExternal` failure → `cancel`).
-- Content is validated by `shared/elicitation.ts` on both sides (error codes; main is authoritative, `validate.ts`
+- Content is validated by `packages/shared/src/elicitation.ts` on both sides (error codes; main is authoritative, `validate.ts`
   `parseResponse` first).
 - The card shows errors only after the first submit (on blur the layout shift ate the next click).
 - `rate_limit_event` `utilization` is a fraction and `resetsAt` epoch seconds.
@@ -206,4 +215,4 @@ everything goes up (`claudeReactions.ts`).
 - `claude.fallbackModel` (user-only) drops entries equal to the model; the SDK throws when `fallbackModel === model`.
 - Renderer state for these (`rateLimit`, `retry`, `suggestion`, `taskProgress`, `toolElapsed`) is ephemeral, never in
   the session.
-- E2E: `e2e/claudeSdkEvents.spec.ts` with the fake SDK steps.
+- E2E: `apps/desktop/e2e/claudeSdkEvents.spec.ts` with the fake SDK steps.

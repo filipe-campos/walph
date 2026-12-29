@@ -38,17 +38,17 @@ pnpm dev <dir>    # same, opening a folder
 
 ## Project layout
 
-Walph is an Electron app with three processes sharing one typed contract:
+Walph is a pnpm monorepo. The IDE is an Electron app with three processes sharing one typed contract:
 
-| Path            | What lives there                                                                               |
-| --------------- | ---------------------------------------------------------------------------------------------- |
-| `src/shared/`   | The contract between main and renderer (`types/`, one file per domain), commands and settings  |
-| `src/main/`     | Main process: windows, native menu, IPC handlers (`ipc/<domain>.ts`) and pure logic per domain |
-| `src/preload/`  | Exposes `window.api` through `contextBridge`. Forwards only, no logic                          |
-| `src/renderer/` | React UI: zustand store and actions, commands, CodeMirror editor, xterm terminal, Claude panel |
-| `e2e/`          | Playwright specs that launch the built app against a temporary repository                      |
+| Path                         | What lives there                                                                               |
+| ---------------------------- | ---------------------------------------------------------------------------------------------- |
+| `packages/shared/src/`       | The contract between main and renderer (`types/`, one file per domain), commands and settings  |
+| `apps/desktop/src/main/`     | Main process: windows, native menu, IPC handlers (`ipc/<domain>.ts`) and pure logic per domain |
+| `apps/desktop/src/preload/`  | Exposes `window.api` through `contextBridge`. Forwards only, no logic                          |
+| `apps/desktop/src/renderer/` | React UI: zustand store and actions, commands, CodeMirror editor, xterm terminal, Claude panel |
+| `apps/desktop/e2e/`          | Playwright specs that launch the built app against a temporary repository                      |
 
-A new capability always starts in `src/shared/types/<domain>.ts`, then gets an entry in the IPC spec (`src/shared/ipcSpec.ts`, from
+A new capability always starts in `packages/shared/src/types/<domain>.ts`, then gets an entry in the IPC spec (`packages/shared/src/ipcSpec.ts`, from
 which the typed channel maps and the preload bridge are generated), a main handler and finally a renderer action. See [docs/architecture.md](docs/architecture.md) for the full picture.
 
 ### The `.claude/` folder
@@ -74,7 +74,7 @@ pnpm test:e2e     # builds the app and runs the Playwright suite
 - Run `pnpm test:e2e` when your change touches behavior the E2E suite covers (windows, workspaces, editor, explorer,
   git, Claude panel and so on). On Linux, run it under Xvfb (`xvfb-run pnpm test:e2e`), as CI does.
 - CI runs the full gate plus E2E on Linux and the unit tests on macOS and Windows for every pull request.
-- New pure logic comes with a `.test.ts` next to it. New user flows should get an E2E spec in `e2e/<feature>.spec.ts`.
+- New pure logic comes with a `.test.ts` next to it. New user flows should get an E2E spec in `apps/desktop/e2e/<feature>.spec.ts`.
 
 ## Code style
 
@@ -86,9 +86,9 @@ pnpm test:e2e     # builds the app and runs the Playwright suite
   _what_.
 - **The app UI is translated into Brazilian Portuguese (the reference language), English and Spanish.** Every
   user-visible string (labels, menus, notifications, error messages thrown by main) lives in the catalogs in
-  `src/shared/i18n/messages/`, with the three languages in the same entry. If you are not comfortable writing one of
+  `packages/shared/src/i18n/messages/`, with the three languages in the same entry. If you are not comfortable writing one of
   them, write your best attempt and mention it in the pull request so a maintainer can polish it.
-- Colors come from CSS tokens only (`src/renderer/src/styles/tokens.css`); never hardcode a color.
+- Colors come from CSS tokens only (`packages/ui/src/styles/tokens.css`); never hardcode a color.
 
 ## Commit messages
 
@@ -132,8 +132,8 @@ rules are not negotiable. Pull requests that break them will not be merged:
   and `--` before any user input.
 - Names coming from the UI are validated (`assertValidName`). Deletes go to the OS trash.
 - Explorer mutations (create, rename, move, trash) only happen inside the workspace folder (`resolveInsideRoot` in
-  `src/main/fs/paths.ts`).
-- Every disk write goes through `src/main/fs/atomicWrite.ts`.
+  `apps/desktop/src/main/fs/paths.ts`).
+- Every disk write goes through `apps/desktop/src/main/fs/atomicWrite.ts`.
 - Every git call runs with `GIT_TERMINAL_PROMPT=0`, so it never hangs waiting for credentials.
 - External links open in the system browser. No remote content is loaded in the app window, and the CSP in
   `index.html` stays strict.

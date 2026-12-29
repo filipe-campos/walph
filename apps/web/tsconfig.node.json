@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // DOM: the `page.evaluate` callbacks of the specs run in the browser.
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "paths": { "@shared/*": ["../../packages/shared/src/*"] }
+  },
+  // The specs start the real relay in process, so its sources (and the shared contract they import) are part of this project.
+  "include": [
+    "vite.config.ts",
+    "playwright.config.ts",
+    "e2e/**/*",
+    "../api/src/**/*",
+    "../../packages/shared/src/**/*"
+  ],
+  "exclude": ["../api/src/**/*.test.ts", "../api/src/testing/**", "../../packages/shared/src/**/*.test.ts"]
+}

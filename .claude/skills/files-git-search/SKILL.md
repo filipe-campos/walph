@@ -24,7 +24,7 @@ Main owns every disk write and every git/rg process; the renderer never decides 
   of a mirrored doc.
 - **Creating a NEW file** (explorer "new file", the settings templates) uses `createFileExclusive(path, data, { mode })`
   (`O_EXCL`, creates the parent, an occupied target throws `AlreadyExistsError`: match the type, not the text). The only
-  raw `writeFile`/`appendFile` in `src/main` live in `fs/atomicWrite.ts` and tests.
+  raw `writeFile`/`appendFile` in `apps/desktop/src/main` live in `fs/atomicWrite.ts` and tests.
 - Never write a user/state file with a bare `writeFile`.
 - **Translating a write failure** (`EACCES`, `ENOSPC`, `EISDIR`…) is `describeWriteError(err, path, { overrides, fallback })`
   (`fs/describeWriteError.ts`): `overrides` maps an errno to a ready message (e.g. `ENOENT` -> "file gone" in the replace
@@ -102,15 +102,16 @@ Main owns every disk write and every git/rg process; the renderer never decides 
 - Every `rg` run (`ipc/search.ts`, `files/fileListCache.ts`) goes through `search/rg.ts` `runRg` (base args, 8 KiB stderr head, exit
   code 1/2 semantics, `describeRgSpawnError`); a search is owned by its view through `searches.scope(wc)`.
 
-- Search results leave main sorted with `comparePaths` (`shared/pathCompare.ts`): rg scans in parallel, so arrival
+- Search results leave main sorted with `comparePaths` (`packages/shared/src/pathCompare.ts`): rg scans in parallel, so arrival
   order changes between runs. Any list of paths that needs a stable cross-OS order uses `comparePaths`, never `<` on the
   raw string (`\\` and `/` sort differently against letters).
-- **Search replace engine is shared** (`shared/searchReplace.ts`): main uses it for disk, the renderer for the preview
+- **Search replace engine is shared** (`packages/shared/src/searchReplace.ts`): main uses it for disk, the renderer for the preview
   and dirty tabs.
 - A match is replaced only if its line still equals `match.text` (dirty buffers first go through `relocateMatches`); the
   JS regex gets rg's Unicode `\w`/`\d`/`\b` via `toUnicodeClasses`, and when that's impossible non-ASCII lines are
   skipped rather than risking different groups.
-- `src/shared/*.test.ts` run only in the `node` project (excluded from `tsconfig.web.json`).
+- `packages/shared/src/*.test.ts` run only in the `shared` Vitest project and typecheck in `packages/shared/tsconfig.test.json`
+  (excluded from the desktop tsconfigs).
 
 ## Encodings
 
@@ -131,8 +132,8 @@ Main owns every disk write and every git/rg process; the renderer never decides 
 
 - **Stage/unstage by hunk or by selected lines** (`git:stageRanges`/`git:unstageRanges`, `git/ops/ranges.ts`): the
   renderer sends only repo paths + 1-based line ranges of the *new* side (working tree for stage, index for unstage);
-  main reads both sides itself (`git cat-file blob`, disk), picks the target with `selectLines` (`shared/hunkSelection.ts`
-  over `shared/lineDiff.ts`, the same Myers diff as the editor gutter) and builds a unified patch
+  main reads both sides itself (`git cat-file blob`, disk), picks the target with `selectLines` (`packages/shared/src/hunkSelection.ts`
+  over `packages/shared/src/lineDiff.ts`, the same Myers diff as the editor gutter) and builds a unified patch
   (`git/rangePatch.ts`) applied with `git apply --cached -` through stdin (`runGit(..., { input })`, `localOwner`).
   `git apply` checks the index preimage, so a stale request fails instead of corrupting the index. Text is handled as
   `latin1` (1 char = 1 byte): any ASCII-compatible encoding and BOMs round-trip; NUL bytes (binary, UTF-16) are refused.
@@ -141,7 +142,7 @@ Main owns every disk write and every git/rg process; the renderer never decides 
 - **Stage from the editor saves first** (main reads the disk); **revert never runs git**: in a loaded tab it edits the
   buffer (`applyTabEdits`, undoable, not saved); from the diff editor it edits+saves a clean loaded tab, refuses a dirty
   one, or `readText` + `writeFile` (atomic, write-access gated) after a confirmation.
-- **Conflicts**: `isConflictStatus` (`shared/gitStatusCodes.ts`) is the only porcelain conflict check (Git view "Merge
+- **Conflicts**: `isConflictStatus` (`packages/shared/src/gitStatusCodes.ts`) is the only porcelain conflict check (Git view "Merge
   Changes", `discardTargets`). `GitStatus.operation` comes from markers in the git dir (`findGitDir`, cached like the repo
   top: `rebase-merge`/`rebase-apply`/`MERGE_HEAD`/`CHERRY_PICK_HEAD`/`REVERT_HEAD`); `git:abortOperation` runs the
   matching `--abort`. `git:show` accepts `OURS`/`THEIRS` (`:2:`/`:3:`) for "Compare Changes" (`DiffTab.mergeCompare`,

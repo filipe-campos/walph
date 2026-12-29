@@ -1,0 +1,54 @@
+/* Colors of the `tok-*` classes of `lib/codeTokens.ts` (code blocks outside an editor). */
+.tok-keyword {
+  color: var(--syn-keyword);
+}
+.tok-function {
+  color: var(--syn-function);
+}
+.tok-type {
+  color: var(--syn-type);
+}
+.tok-string {
+  color: var(--syn-string);
+}
+.tok-number {
+  color: var(--syn-number);
+}
+.tok-constant {
+  color: var(--syn-constant);
+}
+.tok-property {
+  color: var(--syn-property);
+}
+.tok-tag {
+  color: var(--syn-tag);
+}
+.tok-variable {
+  color: var(--syn-variable);
+}
+.tok-operator {
+  color: var(--syn-operator);
+}
+.tok-comment {
+  color: var(--syn-comment);
+  font-style: italic;
+}
+.tok-heading {
+  color: var(--syn-keyword);
+  font-weight: 700;
+}
+.tok-emphasis {
+  color: var(--syn-tag);
+  font-style: italic;
+}
+.tok-strong {
+  color: var(--syn-constant);
+  font-weight: 700;
+}
+.tok-link {
+  color: var(--syn-function);
+  text-decoration: underline;
+}
+.tok-invalid {
+  color: var(--danger);
+}

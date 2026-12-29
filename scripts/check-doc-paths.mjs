@@ -22,11 +22,11 @@ const NOT_REPO_PATHS = new Set([
   'src/utils/math.ts'
 ])
 
-// A token that can be a repo path. Placeholders (`<domain>`), globs, URLs, commands with spaces, aliases
-// (`@shared/…`) and bare names that are not code files are left out.
+// A token that can be a repo path. Placeholders (`<domain>`), globs, URLs and absolute paths, commands with spaces,
+// aliases (`@shared/…`) and bare names that are not code files are left out.
 export function isPathLike(token) {
   if (!token || /[\s<>*{}…$?|()[\]'"=,;]/.test(token)) return false
-  if (token.includes('://') || /^[-~@]/.test(token)) return false
+  if (token.includes('://') || /^[-~@/]/.test(token)) return false
   if (token.includes('/')) return /[A-Za-z]/.test(token) && (FILE_EXT.test(token) || token.endsWith('/'))
   // `.test.ts` is a suffix and `windows.json` a userData file, not a repo one.
   return FILE_EXT.test(token) && !token.startsWith('.') && !token.endsWith('.json')
@@ -66,6 +66,35 @@ export function createResolver(files, existsAtRoot = () => false) {
   return (token) => {
     const clean = token.replace(/^\.\//, '')
     return known.has(clean) || existsAtRoot(clean)
+  }
+}
+
+// Workspace of a repo file: `apps/<name>` or `packages/<name>`, the root otherwise.
+const workspaceOf = (file) => {
+  const [top, name] = file.split('/')
+  return (top === 'apps' || top === 'packages') && name ? `${top}/${name}` : '.'
+}
+
+// A path with a slash written relative to an app (`src/main/index.ts`, `lib/path.ts`) must point at ONE workspace: if
+// its suffix exists in several, the reader cannot tell which one the doc means. Returns the workspaces it matches when
+// that is the case, `null` otherwise. A path written from the repo root is never ambiguous.
+export function createAmbiguity(files) {
+  const workspaces = new Map()
+  for (const file of files) {
+    const parts = file.split('/')
+    for (let start = 1; start < parts.length - 1; start++) {
+      const suffix = parts.slice(start).join('/')
+      const set = workspaces.get(suffix) ?? new Set()
+      set.add(workspaceOf(file))
+      workspaces.set(suffix, set)
+    }
+  }
+  const full = new Set(files)
+  return (token) => {
+    const clean = token.replace(/^\.\//, '')
+    if (!clean.includes('/') || full.has(clean)) return null
+    const matches = workspaces.get(clean)
+    return matches && matches.size > 1 ? [...matches].sort() : null
   }
 }
 
@@ -113,24 +142,36 @@ export function defaultDocs() {
 
 function main(args) {
   const docs = args.length > 0 ? args : defaultDocs()
-  const resolves = createResolver(repoFiles(), (path) => existsSync(join(ROOT, path)))
+  const files = repoFiles()
+  const resolves = createResolver(files, (path) => existsSync(join(ROOT, path)))
+  const ambiguous = createAmbiguity(files)
   const unresolved = []
+  const unclear = []
   let checked = 0
   for (const doc of docs) {
     for (const { line, token } of extractPathRefs(readFileSync(join(ROOT, doc), 'utf8'))) {
       checked++
       if (!resolves(token)) unresolved.push({ doc, line, token })
+      else {
+        const where = ambiguous(token)
+        if (where) unclear.push(`${doc}:${line}  ${token}  (${where.join(', ')})`)
+      }
     }
   }
   const ignored = gitIgnored([...new Set(unresolved.map(({ token }) => token))])
   const missing = unresolved
     .filter(({ token }) => !ignored.has(token))
     .map(({ doc, line, token }) => `${doc}:${line}  ${token}`)
-  if (missing.length === 0) {
+  if (missing.length === 0 && unclear.length === 0) {
     console.log(`docs:check: ${checked} paths in ${docs.length} files, none broken.`)
     return 0
   }
-  console.error(`docs:check: ${missing.length} path(s) that do not exist in the repo:\n${missing.join('\n')}`)
+  if (missing.length > 0)
+    console.error(`docs:check: ${missing.length} path(s) that do not exist in the repo:\n${missing.join('\n')}`)
+  if (unclear.length > 0)
+    console.error(
+      `docs:check: ${unclear.length} path(s) found in more than one workspace (write them from the repo root):\n${unclear.join('\n')}`
+    )
   return 1
 }
 

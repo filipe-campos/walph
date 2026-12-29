@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.node.json",
+  "compilerOptions": { "noUncheckedIndexedAccess": false },
+  "include": ["electron.vite.config.ts", "src/main/**/*", "src/preload/**/*", "../../packages/shared/src/**/*"],
+  // The shared tests live in packages/shared/tsconfig.test.json.
+  "exclude": ["../../packages/shared/src/**/*.test.ts"]
+}

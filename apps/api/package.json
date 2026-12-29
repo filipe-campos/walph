@@ -1,0 +1,27 @@
+{
+  "name": "@walph/api",
+  "private": true,
+  "license": "MIT",
+  "description": "Walph relay: pairs devices with desktops and routes the remote Claude traffic over WebSocket",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --tsconfig tsconfig.src.json src/main.ts",
+    "build": "vite build",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.1.6",
+    "@fastify/rate-limit": "^11.3.1",
+    "@fastify/static": "^11.0.0",
+    "@fastify/websocket": "^11.3.8",
+    "fastify": "^5.12.10",
+    "web-push": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/web-push": "^3.6.4",
+    "@types/ws": "^8.18.2",
+    "tsx": "^4.23.16",
+    "vite": "^8.3.7",
+    "ws": "^8.23.4"
+  }
+}

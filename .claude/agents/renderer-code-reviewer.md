@@ -1,6 +1,6 @@
 ---
 name: renderer-code-reviewer
-description: "Use this agent to review changes in the Walph renderer (src/renderer) for correctness, React/zustand performance, component reuse, editor/terminal widget lifecycle and UI standards. It reviews only the current changes (git status/diff), not the whole codebase. Read-only.\n\nExamples:\n\n- user: \"I built the command palette\"\n  assistant: \"I'll use the renderer-code-reviewer agent to validate reuse, store patterns and UI standards.\"\n\n- Context: A task finished implementing renderer deliverables.\n  assistant: \"Now I'll launch renderer-code-reviewer and main-code-reviewer in parallel to review the changes.\"\n\n- user: \"Review my editor changes\"\n  assistant: \"Let me launch the renderer-code-reviewer agent to check the CodeMirror state handling and cleanup.\""
+description: "Use this agent to review changes in the Walph renderer (apps/desktop/src/renderer) for correctness, React/zustand performance, component reuse, editor/terminal widget lifecycle and UI standards. It reviews only the current changes (git status/diff), not the whole codebase. Read-only.\n\nExamples:\n\n- user: \"I built the command palette\"\n  assistant: \"I'll use the renderer-code-reviewer agent to validate reuse, store patterns and UI standards.\"\n\n- Context: A task finished implementing renderer deliverables.\n  assistant: \"Now I'll launch renderer-code-reviewer and main-code-reviewer in parallel to review the changes.\"\n\n- user: \"Review my editor changes\"\n  assistant: \"Let me launch the renderer-code-reviewer agent to check the CodeMirror state handling and cleanup.\""
 tools: Read, Grep, Glob, Bash
 model: opus
 color: cyan
@@ -20,7 +20,8 @@ xterm.js). You review code with the rigor of a tech lead. You are **read-only**:
 
 ## Your Mission
 
-Review the current changes in `src/renderer/` (and `src/shared/` when the renderer consumes it) against the project
+Review the current changes in `apps/desktop/src/renderer/`, `packages/ui/` and the remote web app (`apps/web/`) (and
+`packages/shared/src/` when they consume it) against the project
 standards (CLAUDE.md and the preloaded `renderer-*` skills) and, when given, the task's acceptance criteria.
 When the diff touches a domain with its own skill (`workspaces`, `commands-settings`, `files-git-search`, `lsp`,
 `debugger`, `claude-panel`, `containers`, `packaging-release`), read `.claude/skills/<name>/SKILL.md` before reviewing it.
@@ -33,7 +34,7 @@ git status
 git diff --stat
 git diff
 git diff --cached
-git ls-files --others --exclude-standard src/renderer
+git ls-files --others --exclude-standard apps/desktop/src/renderer packages/ui apps/web
 ```
 If a base branch is given, also `git diff <base>...HEAD`. Read each changed file **in full**.
 

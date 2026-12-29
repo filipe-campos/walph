@@ -46,6 +46,24 @@ const rendererImports = (withNode, extraPatterns = []) => ({
     ...extraPatterns
   ]
 })
+// The shared UI package and the web app run in any browser: no desktop code (and no Node, see `browserImports`).
+const BROWSER_PATTERNS = [
+  {
+    group: ['@renderer/*', '**/apps/desktop/**', '**/apps/api/**'],
+    message: 'The UI package and the web app do not import desktop or relay code: move it to packages/.'
+  }
+]
+const browserImports = (withNode) => ({
+  paths: withNode ? NODE_PATHS : [],
+  patterns: [...(withNode ? NODE_PATTERNS : []), ...BROWSER_PATTERNS]
+})
+// The relay only shares the contract and the pure helpers of packages/shared.
+const RELAY_PATTERNS = [
+  {
+    group: ['@ui/*', '@renderer/*', '**/apps/desktop/**', '**/apps/web/**', 'electron'],
+    message: 'The relay only imports @shared (contract and pure helpers) and its own modules.'
+  }
+]
 const STORE_PATTERNS = [
   {
     group: ['./*Actions', './diskSync', './workspaceLifecycle', './storeReactions'],
@@ -151,16 +169,16 @@ const typeAwareRules = {
 export default defineConfig(
   {
     ignores: [
-      'out/',
-      'dist/',
-      'node_modules/',
-      'test-results/',
-      'playwright-report/',
-      'coverage/',
+      '**/out/',
+      '**/dist/',
+      '**/node_modules/',
+      '**/test-results/',
+      '**/playwright-report/',
+      '**/coverage/',
       '.claude/',
       // Exported from the design tool.
       'docs/design-system/',
-      'src/main/lsp/fixtures/fakeServer.cjs'
+      'apps/desktop/src/main/lsp/fixtures/fakeServer.cjs'
     ]
   },
   js.configs.recommended,
@@ -174,11 +192,22 @@ export default defineConfig(
       'import-x/resolver-next': [
         createTypeScriptImportResolver({
           project: [
-            'tsconfig.node.json',
-            'tsconfig.node.test.json',
-            'tsconfig.web.json',
-            'tsconfig.web.test.json',
-            'tsconfig.e2e.json'
+            'tsconfig.tools.json',
+            'packages/shared/tsconfig.src.json',
+            'packages/shared/tsconfig.test.json',
+            'apps/desktop/tsconfig.node.json',
+            'apps/desktop/tsconfig.node.test.json',
+            'apps/desktop/tsconfig.web.json',
+            'apps/desktop/tsconfig.web.test.json',
+            'apps/desktop/tsconfig.e2e.json',
+            'packages/ui/tsconfig.src.json',
+            'packages/ui/tsconfig.test.json',
+            'apps/api/tsconfig.src.json',
+            'apps/api/tsconfig.test.json',
+            'apps/web/tsconfig.app.json',
+            'apps/web/tsconfig.test.json',
+            'apps/web/tsconfig.sw.json',
+            'apps/web/tsconfig.node.json'
           ],
           noWarnOnMultipleProjects: true
         })
@@ -199,11 +228,15 @@ export default defineConfig(
       'no-console': ['error', { allow: ['error', 'warn'] }]
     }
   },
-  { files: ['src/**/*.{ts,tsx}'], ignores: TESTS, rules: { 'import-x/no-cycle': 'error' } },
+  {
+    files: ['apps/*/src/**/*.{ts,tsx}', 'packages/*/src/**/*.{ts,tsx}'],
+    ignores: TESTS,
+    rules: { 'import-x/no-cycle': 'error' }
+  },
   // State and actions do not depend on React components (the normal direction is the reverse). Via import-x because
   // `no-restricted-imports` only sees the import text, which does not include the `.tsx` extension.
   {
-    files: ['src/renderer/src/*.ts'],
+    files: ['apps/desktop/src/renderer/src/*.ts'],
     ignores: TESTS,
     rules: {
       'import-x/no-restricted-paths': [
@@ -211,8 +244,8 @@ export default defineConfig(
         {
           zones: [
             {
-              target: './src/renderer/src/*.ts',
-              from: './src/renderer/src/**/*.tsx',
+              target: './apps/desktop/src/renderer/src/*.ts',
+              from: './apps/desktop/src/renderer/src/**/*.tsx',
               message:
                 'State and action modules do not import components (.tsx): move the code to a module without React.'
             }
@@ -225,22 +258,31 @@ export default defineConfig(
   { files: ['**/*.{js,mjs,cjs}'], extends: [tseslint.configs.disableTypeChecked] },
   // Main, preload, configs and E2E tests run in Node.
   {
-    files: ['src/main/**', 'src/preload/**', 'src/shared/**', 'e2e/**', '*.config.{ts,mts,mjs}', 'scripts/**'],
+    files: [
+      'apps/desktop/src/main/**',
+      'apps/desktop/src/preload/**',
+      'packages/shared/src/**',
+      'apps/*/e2e/**',
+      'apps/api/**',
+      '**/*.config.{ts,mts,mjs}',
+      'scripts/**',
+      'apps/*/scripts/**'
+    ],
     languageOptions: { globals: globals.node }
   },
   // Layers.
   {
-    files: ['src/shared/**/*.{ts,tsx}'],
+    files: ['packages/shared/src/**/*.{ts,tsx}'],
     ignores: TESTS,
     rules: { 'no-restricted-imports': ['error', sharedImports(true)] }
   },
   {
-    files: ['src/shared/**/*.test.{ts,tsx}'],
+    files: ['packages/shared/src/**/*.test.{ts,tsx}'],
     rules: { 'no-restricted-imports': ['error', sharedImports(false)] }
   },
   {
-    files: ['src/main/**/*.ts'],
-    ignores: [...TESTS, 'src/main/fs/atomicWrite.ts'],
+    files: ['apps/desktop/src/main/**/*.ts'],
+    ignores: [...TESTS, 'apps/desktop/src/main/fs/atomicWrite.ts'],
     rules: {
       'no-restricted-imports': ['error', mainImports(NO_IPC_IMPORT)],
       'no-restricted-syntax': ['error', ...FS_WRITER_SYNTAX, ...USER_ERROR_SYNTAX]
@@ -248,23 +290,27 @@ export default defineConfig(
   },
   // A later block replaces the earlier one for the same files: so these repeat `mainImports` without `NO_IPC_IMPORT`.
   {
-    files: ['src/main/index.ts', 'src/main/menu.ts'],
+    files: ['apps/desktop/src/main/index.ts', 'apps/desktop/src/main/menu.ts'],
     ignores: TESTS,
     rules: { 'no-restricted-imports': ['error', mainImports()] }
   },
   {
-    files: ['src/main/ipc/**/*.ts'],
+    files: ['apps/desktop/src/main/ipc/**/*.ts'],
     ignores: TESTS,
     rules: { 'no-restricted-imports': ['error', mainImports(IPC_SIBLINGS)] }
   },
   // Main logs only through `createLog` (src/main/log.ts).
-  { files: ['src/main/**/*.ts'], ignores: [...TESTS, 'src/main/log.ts'], rules: { 'no-console': 'error' } },
   {
-    files: ['src/main/**/*.test.ts', 'src/main/fs/atomicWrite.ts'],
+    files: ['apps/desktop/src/main/**/*.ts'],
+    ignores: [...TESTS, 'apps/desktop/src/main/log.ts'],
+    rules: { 'no-console': 'error' }
+  },
+  {
+    files: ['apps/desktop/src/main/**/*.test.ts', 'apps/desktop/src/main/fs/atomicWrite.ts'],
     rules: { 'no-restricted-imports': ['error', { patterns: [LAYER_PATTERN('renderer')] }] }
   },
   {
-    files: ['src/preload/**/*.ts'],
+    files: ['apps/desktop/src/preload/**/*.ts'],
     ignores: TESTS,
     rules: {
       'no-restricted-imports': [
@@ -286,7 +332,7 @@ export default defineConfig(
     }
   },
   {
-    files: ['src/renderer/**/*.{ts,tsx}'],
+    files: ['apps/desktop/src/renderer/**/*.{ts,tsx}'],
     ignores: TESTS,
     languageOptions: { globals: globals.browser },
     plugins: { 'react-hooks': reactHooks, 'react-refresh': reactRefresh },
@@ -297,7 +343,7 @@ export default defineConfig(
     }
   },
   {
-    files: ['src/renderer/**/*.test.{ts,tsx}'],
+    files: ['apps/desktop/src/renderer/**/*.test.{ts,tsx}'],
     languageOptions: { globals: globals.browser },
     plugins: { 'react-hooks': reactHooks, 'react-refresh': reactRefresh },
     rules: {
@@ -307,27 +353,57 @@ export default defineConfig(
     }
   },
   {
-    files: ['src/renderer/src/store.ts'],
+    files: ['apps/desktop/src/renderer/src/store.ts'],
     rules: { 'no-restricted-imports': ['error', rendererImports(true, STORE_PATTERNS)] }
   },
   {
-    files: ['src/renderer/**/*.tsx'],
-    ignores: [...TESTS, 'src/renderer/src/components/**', 'src/renderer/src/store.ts'],
+    files: ['apps/desktop/src/renderer/**/*.tsx'],
+    ignores: [...TESTS, 'apps/desktop/src/renderer/src/components/**', 'apps/desktop/src/renderer/src/store.ts'],
     rules: { 'no-restricted-syntax': ['error', ...UI_TEXT_SYNTAX, ...STORE_ACCESS_SYNTAX] }
   },
   {
-    files: ['src/renderer/src/components/**/*.tsx'],
+    files: ['apps/desktop/src/renderer/src/components/**/*.tsx'],
     ignores: TESTS,
     rules: { 'no-restricted-syntax': ['error', ...UI_TEXT_SYNTAX] }
   },
   {
-    files: ['src/renderer/**/*.ts'],
-    ignores: [...TESTS, 'src/renderer/src/components/**', 'src/renderer/src/store.ts'],
+    files: ['apps/desktop/src/renderer/**/*.ts'],
+    ignores: [...TESTS, 'apps/desktop/src/renderer/src/components/**', 'apps/desktop/src/renderer/src/store.ts'],
     rules: { 'no-restricted-syntax': ['error', ...STORE_ACCESS_SYNTAX] }
   },
   {
-    files: ['src/**/*.{ts,tsx}'],
-    ignores: [...TESTS, 'src/main/testing/**', 'src/main/claude/testing/**', 'src/renderer/src/test/**'],
+    files: ['packages/ui/src/**/*.{ts,tsx}', 'apps/web/src/**/*.{ts,tsx}'],
+    languageOptions: { globals: globals.browser },
+    plugins: { 'react-hooks': reactHooks, 'react-refresh': reactRefresh },
+    rules: {
+      ...reactHooks.configs.recommended.rules,
+      'react-refresh/only-export-components': ['error', { allowConstantExport: true }],
+      'no-restricted-imports': ['error', browserImports(true)]
+    }
+  },
+  {
+    files: ['packages/ui/src/**/*.test.{ts,tsx}', 'apps/web/src/**/*.test.{ts,tsx}'],
+    rules: { 'no-restricted-imports': ['error', browserImports(false)] }
+  },
+  {
+    files: ['packages/ui/src/**/*.tsx', 'apps/web/src/**/*.tsx'],
+    ignores: TESTS,
+    rules: { 'no-restricted-syntax': ['error', ...UI_TEXT_SYNTAX] }
+  },
+  { files: ['apps/web/src/sw/**/*.ts'], languageOptions: { globals: globals.serviceworker } },
+  {
+    files: ['apps/api/src/**/*.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: RELAY_PATTERNS }] }
+  },
+  {
+    files: ['apps/*/src/**/*.{ts,tsx}', 'packages/*/src/**/*.{ts,tsx}'],
+    ignores: [
+      ...TESTS,
+      'apps/desktop/src/main/testing/**',
+      'apps/desktop/src/main/claude/testing/**',
+      'apps/desktop/src/renderer/src/test/**',
+      'packages/ui/src/test/**'
+    ],
     rules: {
       '@typescript-eslint/no-unnecessary-condition': 'error',
       // `||` on string/boolean is usually intentional ('' and false count as missing).
@@ -335,10 +411,10 @@ export default defineConfig(
     }
   },
   // The Playwright reporter, the scripts/ CLIs and the test measurements write to stdout on purpose.
-  { files: ['e2e/**', 'scripts/**'], rules: { 'no-console': 'off' } },
+  { files: ['apps/*/e2e/**', 'scripts/**', 'apps/*/scripts/**'], rules: { 'no-console': 'off' } },
   // Tests.
   {
-    files: ['e2e/**/*.ts'],
+    files: ['apps/*/e2e/**/*.ts'],
     plugins: { playwright },
     rules: {
       'playwright/no-wait-for-timeout': 'error',
@@ -365,12 +441,12 @@ export default defineConfig(
   },
   // Local helpers that wrap `expect`.
   {
-    files: ['src/main/git/cloneUrl.test.ts'],
+    files: ['apps/desktop/src/main/git/cloneUrl.test.ts'],
     plugins: { vitest },
     rules: { 'vitest/expect-expect': ['error', { assertFunctionNames: ['expect', 'ok', 'bad'] }] }
   },
   {
-    files: ['src/shared/lspPosition.test.ts'],
+    files: ['packages/shared/src/lspPosition.test.ts'],
     plugins: { vitest },
     rules: { 'vitest/expect-expect': ['error', { assertFunctionNames: ['expect', 'expectEquivalent'] }] }
   }

@@ -176,7 +176,7 @@ pnpm install      # instala as deps, baixa o binário do Electron e recompila o 
 pnpm dev          # roda o app em modo desenvolvimento (pnpm dev <pasta> abre uma pasta)
 pnpm check        # typecheck + lint + testes unitários, tem que passar sem warnings
 pnpm test:e2e     # compila o app e roda a suíte end-to-end do Playwright
-pnpm dist         # gera o instalador do SO atual em dist/
+pnpm dist         # gera o instalador do SO atual em apps/desktop/dist/
 ```
 
 > [!TIP]

@@ -52,12 +52,12 @@ jobs:
 
       - uses: actions/checkout@v7
 
-      # electron-builder publishes to the release `v<package.json version>`: the tag must match.
+      # electron-builder publishes to the release `v<apps/desktop/package.json version>`: the tag must match.
       - name: Check the version
         run: |
-          version="v$(node -p "require('./package.json').version")"
+          version="v$(node -p "require('./apps/desktop/package.json').version")"
           if [ "$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::The tag $GITHUB_REF_NAME does not match the package.json version ($version)."
+            echo "::error::The tag $GITHUB_REF_NAME does not match the apps/desktop/package.json version ($version)."
             exit 1
           fi
 

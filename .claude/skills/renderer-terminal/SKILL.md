@@ -1,6 +1,6 @@
 ---
 name: renderer-terminal
-description: xterm.js patterns in Walph (TerminalPanel, terminalBus buffering, fit/resize, focus, lifecycle with the pty in main). Use when creating or reviewing anything in src/renderer/src/components/TerminalPanel.tsx, lib/terminalBus.ts or terminal features.
+description: xterm.js patterns in Walph (TerminalPanel, terminalBus buffering, fit/resize, focus, lifecycle with the pty in main). Use when creating or reviewing anything in apps/desktop/src/renderer/src/components/TerminalPanel.tsx, lib/terminalBus.ts or terminal features.
 ---
 
 # Terminal (`components/TerminalPanel.tsx`, `lib/terminalBus.ts`)

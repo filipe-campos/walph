@@ -1,9 +1,9 @@
 ---
 name: main-processes
-description: Patterns for external processes and native dependencies in the main process (git CLI, ripgrep, node-pty, language servers, file watchers) — spawning safely, lifecycle and cleanup, bundling ESM-only deps and unpacking native binaries. Use when creating or reviewing code in src/main that spawns a process, watches files, or adds a dependency to main.
+description: Patterns for external processes and native dependencies in the main process (git CLI, ripgrep, node-pty, language servers, file watchers) — spawning safely, lifecycle and cleanup, bundling ESM-only deps and unpacking native binaries. Use when creating or reviewing code in apps/desktop/src/main that spawns a process, watches files, or adds a dependency to main.
 ---
 
-# External Processes & Native Dependencies (`src/main`)
+# External Processes & Native Dependencies (`apps/desktop/src/main`)
 
 ## Rules
 
@@ -67,17 +67,17 @@ exec(`git commit -m "${message}"`, { cwd: root })
 
 | Tool | Where | Notes |
 |---|---|---|
-| git | `src/main/git/run.ts` → `git(cwd, args)` | Sets `GIT_TERMINAL_PROMPT=0` (never hangs waiting for a password) and `GIT_OPTIONAL_LOCKS=0`. Porcelain paths are relative to the **repo root**, not the workspace: the root comes from `rev-parse --show-cdup` resolved against the window folder, never `--show-toplevel` (details in the `files-git-search` skill). Decide by exit code (`check-ignore`: 0/1/128) with `gitStatusCode(cwd, args, { timeoutMs })`, never a second `execFile('git')`. |
-| ripgrep | `src/main/search/rg.ts` (used by `ipc/search.ts` and `files/fileListCache.ts`) | `runRg(args, { cwd, owner, onStdout })` prepends `--no-config --hidden --glob=!.git`, keeps the head of stderr (8 KiB) and returns an `outcome` (`ok`: exit 0/1 or stopped by the caller; `error`: exit 2; `interrupted`: killed by signal; `cancelled`; `spawnError`); `describeRgSpawnError(err, messages)` picks ENOENT/EACCES text. Binary from `@vscode/ripgrep` (`rgPath.ts`). Offsets in `--json` output are **UTF-8 bytes**: convert to chars. |
-| node-pty | `src/main/terminal/create.ts` (+ `registry.ts`, `shellCwd.ts`, `links.ts`) | Login shell (`-l`) on macOS/Linux so the user's PATH loads; `powershell.exe` on Windows. Removes `ELECTRON_RUN_AS_NODE` from the child env. |
-| @parcel/watcher | `src/main/workspace/treeWatcher.ts` (per-view controller with injectable `subscribe`; `viewWatchers.ts` wires the real deps) | Native recursive watcher (FSEvents/inotify/ReadDirectoryChangesW) on the **realpath** of the folder (paths mapped back to the window spelling); ignore globs = floor + `files.watcherExclude` only, never `files.exclude` (`workspace/watchFilter.ts`); batches 150 ms (2 s for inactive views), `workspace/eventBatch.ts` classifies file/dir with `lstat`. The settings files use `fs.watch` on their directory (`settings/dirWatch.ts`). |
+| git | `apps/desktop/src/main/git/run.ts` → `git(cwd, args)` | Sets `GIT_TERMINAL_PROMPT=0` (never hangs waiting for a password) and `GIT_OPTIONAL_LOCKS=0`. Porcelain paths are relative to the **repo root**, not the workspace: the root comes from `rev-parse --show-cdup` resolved against the window folder, never `--show-toplevel` (details in the `files-git-search` skill). Decide by exit code (`check-ignore`: 0/1/128) with `gitStatusCode(cwd, args, { timeoutMs })`, never a second `execFile('git')`. |
+| ripgrep | `apps/desktop/src/main/search/rg.ts` (used by `ipc/search.ts` and `files/fileListCache.ts`) | `runRg(args, { cwd, owner, onStdout })` prepends `--no-config --hidden --glob=!.git`, keeps the head of stderr (8 KiB) and returns an `outcome` (`ok`: exit 0/1 or stopped by the caller; `error`: exit 2; `interrupted`: killed by signal; `cancelled`; `spawnError`); `describeRgSpawnError(err, messages)` picks ENOENT/EACCES text. Binary from `@vscode/ripgrep` (`rgPath.ts`). Offsets in `--json` output are **UTF-8 bytes**: convert to chars. |
+| node-pty | `apps/desktop/src/main/terminal/create.ts` (+ `registry.ts`, `shellCwd.ts`, `links.ts`) | Login shell (`-l`) on macOS/Linux so the user's PATH loads; `powershell.exe` on Windows. Removes `ELECTRON_RUN_AS_NODE` from the child env. |
+| @parcel/watcher | `apps/desktop/src/main/workspace/treeWatcher.ts` (per-view controller with injectable `subscribe`; `viewWatchers.ts` wires the real deps) | Native recursive watcher (FSEvents/inotify/ReadDirectoryChangesW) on the **realpath** of the folder (paths mapped back to the window spelling); ignore globs = floor + `files.watcherExclude` only, never `files.exclude` (`workspace/watchFilter.ts`); batches 150 ms (2 s for inactive views), `workspace/eventBatch.ts` classifies file/dir with `lstat`. The settings files use `fs.watch` on their directory (`settings/dirWatch.ts`). |
 
 ## Process output and text
 
 - Output of `docker`, `git`, the Claude CLI or a pty is untrusted text: `stripAnsi` removes CSI and OSC escapes,
   `stripControl(text, { keepNewlines })` keeps multi-line text (`\n` and `\t` survive, `\r` becomes `\n`),
   `flattenControl` turns control runs into one space (callers `trim()`/collapse themselves) and `hasControl` validates
-  (all in `shared/controlChars.ts`). Never write these regexes inline. Guards for `unknown` values: `shared/guards.ts`.
+  (all in `packages/shared/src/controlChars.ts`). Never write these regexes inline. Guards for `unknown` values: `packages/shared/src/guards.ts`.
 
 ## Lifecycle
 
@@ -101,7 +101,7 @@ terminals.add(sender, id, t)             // get(wc, id) is owner-checked: a fore
   `WeakMap` caches) and the docker `ViewState` (stats/logs runs, last `ps`) stay as they are.
 - Reset vs destroyed: `onViewReset` for resources that die with a reload or renderer crash too (processes, watchers);
   `onViewDestroyed(wc, key, cb)` for what only makes sense until the view is gone. Both from `window/viewLifecycle.ts`.
-- `will-quit` in `src/main/index.ts` stops everything global (never `before-quit`: it fires even when the dirty guard
+- `will-quit` in `apps/desktop/src/main/index.ts` stops everything global (never `before-quit`: it fires even when the dirty guard
   then cancels the quit).
 - Per-view state: key it by the view's `webContents` (see the `workspaces` skill).
 
@@ -119,4 +119,4 @@ terminals.add(sender, id, t)             // get(wc, id) is owner-checked: a fore
 
 - Paths: always `node:path` (`join`, `dirname`, `relative`) in main. The renderer gets paths already in native format.
 - Shells and executables differ per OS (`rg.exe`, `powershell.exe`): never hardcode POSIX-only commands.
-- macOS apps opened from Finder get a minimal PATH (resolved by `src/main/env/loginPath.ts`).
+- macOS apps opened from Finder get a minimal PATH (resolved by `apps/desktop/src/main/env/loginPath.ts`).

@@ -1,0 +1,207 @@
+/* Animated angle of the neon line: it only rotates if the conic-gradient is declared on the animated element itself. */
+@property --neon-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+:root {
+  /* Walph Dark, the default: the desktop applies the active theme over these values at runtime. */
+  --bg-000: #0a090f;
+  --bg-100: #100e17;
+  --bg-200: #15131e;
+  --bg-300: #1c1928;
+  --bg-400: #252134;
+  --line: #2b2739;
+  --line-strong: #6b6389;
+  --ink: #eeebf7;
+  --ink-muted: #a49fbb;
+  --ink-faint: #8a84a3;
+  --accent: #4da6ff;
+  --accent-strong: #80c0ff;
+  --accent-soft: #102640;
+  --accent-glow: rgba(77, 166, 255, 0.35);
+  --accent-2: #7b7cff;
+  --accent-3: #4fd1ff;
+  --on-accent: #0a090f;
+  --focus-ring: #4da6ff;
+  --success: #3ddcc4;
+  --success-soft: #0f2b2a;
+  --warning: #f5c451;
+  --warning-soft: #2e2512;
+  --danger: #ff7b5c;
+  --danger-soft: #33160f;
+  --syn-keyword: #c792ff;
+  --syn-function: #7cc4ff;
+  --syn-type: #5ee6d0;
+  --syn-string: #f2c48d;
+  --syn-number: #ff9e7a;
+  --syn-constant: #ffd479;
+  --syn-property: #a9b8ff;
+  --syn-tag: #ff8fb8;
+  --syn-variable: #eeebf7;
+  --syn-operator: #a49fbb;
+  --syn-comment: #8a84a3;
+  --syn-parameter: #e6b8ff;
+  --editor-line-active: rgba(238, 235, 247, 0.025);
+  --editor-selection: rgba(77, 166, 255, 0.24);
+  --editor-match: rgba(245, 196, 81, 0.22);
+  --editor-gutter: #8a84a3;
+  --editor-gutter-active: #eeebf7;
+  --editor-indent-guide: #2b2739;
+  --editor-highlight-text: rgba(238, 235, 247, 0.08);
+  --editor-highlight-read: rgba(77, 166, 255, 0.16);
+  --editor-highlight-write: rgba(245, 196, 81, 0.2);
+  --editor-inlay-hint: #8a84a3;
+  --editor-inlay-hint-bg: rgba(238, 235, 247, 0.06);
+  --diagnostic-error: #ff7b5c;
+  --diagnostic-warning: #f5c451;
+  --diagnostic-info: #7cc4ff;
+  --diagnostic-hint: #8a84a3;
+  --git-modified: #f5c451;
+  --git-added: #3ddcc4;
+  --git-untracked: #3ddcc4;
+  --git-deleted: #ff7b5c;
+  --git-conflict: #ff8fb8;
+  --git-renamed: #7cc4ff;
+  --git-gutter-added: #3ddcc4;
+  --git-gutter-modified: #f5c451;
+  --git-gutter-deleted: #ff7b5c;
+  --diff-inserted: rgba(61, 220, 196, 0.14);
+  --diff-deleted: rgba(255, 123, 92, 0.14);
+  --scrim: rgba(5, 4, 9, 0.55);
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --shadow-glow: 0 0 0 1px rgba(77, 166, 255, 0.45), 0 0 18px rgba(77, 166, 255, 0.28);
+  --shadow-neon: 0 10px 36px -12px rgba(77, 166, 255, 0.55);
+
+  /* Typography (not themed): Geist in the interface, JetBrains Mono in the code, bundled in main.tsx. */
+  --font-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  /* Base UI size (`workbench.fontSize`, applied in appearance.ts): the other sizes are fractions of it. */
+  --ui-font-size: 13px;
+  --text-micro: calc(var(--ui-font-size) * 10 / 13);
+  --text-caption: calc(var(--ui-font-size) * 11 / 13);
+  --text-label: calc(var(--ui-font-size) * 12 / 13);
+  --text-body: var(--ui-font-size);
+  --text-title: calc(var(--ui-font-size) * 15 / 13);
+
+  /* 4px grid and radii. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-pill: 999px;
+
+  /* Motion: transitions up to 320ms; pulse, sheen and trace belong to the AI and the primary action. */
+  --duration-instant: 80ms;
+  --duration-fast: 140ms;
+  --duration-base: 220ms;
+  --duration-slow: 320ms;
+  --duration-stagger: 40ms;
+  --duration-pulse: 1800ms;
+  --duration-sheen: 700ms;
+  --duration-trace: 4200ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-breathe: cubic-bezier(0.45, 0, 0.55, 1);
+
+  /* Light recipes, built from the color tokens (change the accent and everything follows). */
+  --grad-brand: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+  --grad-ai: linear-gradient(120deg, var(--accent-3) 0%, var(--accent) 48%, var(--accent-2) 100%);
+  --grad-surface: linear-gradient(180deg, color-mix(in srgb, var(--ink) 4%, transparent) 0%, transparent 42%);
+  --grad-ring: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 75%, transparent) 0%,
+    var(--line) 38%,
+    var(--line) 62%,
+    color-mix(in srgb, var(--accent-3) 55%, transparent) 100%
+  );
+  --grad-aurora:
+    radial-gradient(55% 60% at 12% 0%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 70%),
+    radial-gradient(45% 45% at 95% 8%, color-mix(in srgb, var(--accent-3) 11%, transparent), transparent 70%),
+    radial-gradient(50% 45% at 60% 105%, color-mix(in srgb, var(--accent-2) 13%, transparent), transparent 70%);
+  /* Only the comet stops: the conic-gradient (with the angle) is built on the animated element. */
+  --grad-trace-stops:
+    var(--line) 0deg, var(--line) 190deg, color-mix(in srgb, var(--accent-2) 70%, var(--line)) 250deg,
+    var(--accent) 305deg, var(--accent-3) 352deg, var(--line) 360deg;
+
+  color-scheme: dark;
+}
+
+/* Walph Light, for apps that pick the theme with `data-theme="light"` on the root element. */
+:root[data-theme='light'] {
+  --bg-000: #e8e6f0;
+  --bg-100: #ffffff;
+  --bg-200: #f5f4f9;
+  --bg-300: #efedf6;
+  --bg-400: #e7e3f1;
+  --line: #dedbe8;
+  --line-strong: #8b84a6;
+  --ink: #1c1929;
+  --ink-muted: #4f4a66;
+  --ink-faint: #635d7c;
+  --accent: #1166d6;
+  --accent-strong: #0b4fa8;
+  --accent-soft: #e2eeff;
+  --accent-glow: rgba(17, 102, 214, 0.28);
+  --accent-2: #4f46e5;
+  --accent-3: #0891b2;
+  --on-accent: #ffffff;
+  --focus-ring: #1166d6;
+  --success: #0a6f62;
+  --success-soft: #dcf4ef;
+  --warning: #8a5a00;
+  --warning-soft: #fbf0d4;
+  --danger: #b23a0a;
+  --danger-soft: #fde6dc;
+  --syn-keyword: #8a3ffc;
+  --syn-function: #0b63c4;
+  --syn-type: #0b7a6c;
+  --syn-string: #a14d00;
+  --syn-number: #c0392b;
+  --syn-constant: #8a6100;
+  --syn-property: #4547c9;
+  --syn-tag: #c2186b;
+  --syn-variable: #1c1929;
+  --syn-operator: #4f4a66;
+  --syn-comment: #635d7c;
+  --syn-parameter: #7a2fb8;
+  --editor-line-active: rgba(40, 30, 90, 0.045);
+  --editor-selection: rgba(17, 102, 214, 0.18);
+  --editor-match: rgba(214, 160, 20, 0.26);
+  --editor-gutter: #635d7c;
+  --editor-gutter-active: #1c1929;
+  --editor-indent-guide: #dedbe8;
+  --editor-highlight-text: rgba(40, 30, 90, 0.07);
+  --editor-highlight-read: rgba(17, 102, 214, 0.12);
+  --editor-highlight-write: rgba(214, 160, 20, 0.2);
+  --editor-inlay-hint: #635d7c;
+  --editor-inlay-hint-bg: rgba(40, 30, 90, 0.06);
+  --diagnostic-error: #c2410c;
+  --diagnostic-warning: #9a6400;
+  --diagnostic-info: #0b63c4;
+  --diagnostic-hint: #635d7c;
+  --git-modified: #8a5a00;
+  --git-added: #0a6f62;
+  --git-untracked: #0a6f62;
+  --git-deleted: #b23a0a;
+  --git-conflict: #c2186b;
+  --git-renamed: #0b63c4;
+  --git-gutter-added: #0a6f62;
+  --git-gutter-modified: #8a5a00;
+  --git-gutter-deleted: #b23a0a;
+  --diff-inserted: rgba(20, 160, 143, 0.14);
+  --diff-deleted: rgba(217, 72, 15, 0.12);
+  --scrim: rgba(28, 25, 41, 0.28);
+  --shadow-pop: 0 12px 32px rgba(28, 25, 41, 0.16), 0 0 0 1px rgba(28, 25, 41, 0.06);
+  --shadow-glow: 0 0 0 1px rgba(17, 102, 214, 0.4), 0 0 18px rgba(17, 102, 214, 0.2);
+  --shadow-neon: 0 10px 36px -12px rgba(17, 102, 214, 0.4);
+
+  color-scheme: light;
+}

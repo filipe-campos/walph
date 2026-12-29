@@ -1,0 +1,7 @@
+{
+  "extends": "../../tsconfig.base.json",
+  // Runs in main and in every renderer: the DOM lib for the web-standard globals (URL, File), no Node types.
+  "compilerOptions": { "lib": ["ES2023", "DOM"], "types": [], "paths": { "@shared/*": ["./src/*"] } },
+  "include": ["src/**/*"],
+  "exclude": ["src/**/*.test.ts"]
+}

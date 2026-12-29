@@ -1,0 +1,237 @@
+import { defineMessages } from '../define'
+
+export const remote = defineMessages({
+  'pt-BR': {
+    host: {
+      viewGone: 'O workspace foi fechado ou recarregado antes de concluir o pedido.',
+      viewTimeout: 'O workspace não respondeu a tempo.',
+      openFailed: 'Não foi possível abrir a sessão no computador.',
+      closeFailed: 'Não foi possível fechar a sessão no computador.',
+      workspaceGone: 'Este workspace não está mais aberto no computador.',
+      conversationGone: 'Esta sessão não está mais aberta no computador.',
+      tooLarge: 'A resposta é grande demais para o acesso remoto.',
+      imageOmitted: '[imagem grande demais para o acesso remoto]',
+      truncated: '… (cortado para o acesso remoto)',
+      editDirty: 'O arquivo tem alterações não salvas no computador: revise a edição lá.',
+      editChanged:
+        'O arquivo mudou no disco desde a proposta: a edição foi recusada e o Claude vai ler o arquivo de novo.',
+      loginFailed: 'O login do Claude Code no computador falhou. Tente de novo.',
+      loginNotRunning: 'Nenhum login do Claude Code em andamento no computador. Comece de novo.',
+      badRequest: 'Pedido inválido.',
+      unexpected: 'Erro inesperado no computador.'
+    },
+    access: {
+      unreachable: 'Não foi possível falar com o servidor de acesso remoto. Verifique o endereço e a conexão.',
+      rejected: 'O servidor recusou este computador. Registre-o de novo com o token do servidor.',
+      replaced: 'Outra cópia do Walph conectou com o mesmo registro. Registre este computador de novo.',
+      badProtocol: 'A versão do servidor não é compatível com este Walph. Atualize os dois.',
+      serverError: (status: number) => `O servidor de acesso remoto respondeu com erro (${status}).`,
+      invalidAnswer: 'O servidor de acesso remoto respondeu algo inesperado.',
+      noServer: 'Defina o endereço do servidor em "remote.serverUrl" nas configurações.',
+      notRegistered: 'Este computador ainda não está registrado no servidor de acesso remoto.',
+      noKeychain:
+        'O armazenamento seguro do sistema não está disponível, então o token deste computador não pode ser guardado.',
+      badToken: 'Token de registro inválido.'
+    },
+    ui: {
+      title: 'Acesso remoto',
+      intro:
+        'Acompanhe e controle as sessões do Claude Code deste computador pelo celular ou por outro navegador. Só este computador se conecta ao servidor; nenhuma porta é aberta aqui.',
+      state: {
+        off: 'Desligado',
+        unconfigured: 'Servidor não configurado',
+        unregistered: 'Não registrado',
+        connecting: 'Conectando…',
+        connected: 'Conectado',
+        error: 'Recusado'
+      },
+      server: 'Servidor',
+      computer: 'Este computador',
+      enable: 'Ativar acesso remoto',
+      openSettings: 'Configurar servidor',
+      registerTitle: 'Registrar este computador',
+      registerHint: 'Cole o REGISTRATION_TOKEN definido no servidor. Ele só é usado agora e não fica salvo.',
+      tokenLabel: 'Token de registro',
+      register: 'Registrar',
+      registered: 'Computador registrado.',
+      pairTitle: 'Parear um dispositivo',
+      pairHint:
+        'Leia o QR code com o celular ou abra o endereço e digite o código. O código vale por 5 minutos e só uma vez.',
+      pair: 'Gerar código',
+      newCode: 'Gerar outro código',
+      codeLabel: 'Código',
+      expiresIn: (time: string) => `Expira em ${time}`,
+      expired: 'Código expirado.',
+      qrAlt: 'QR code para parear um dispositivo',
+      copyLink: 'Copiar endereço',
+      devicesTitle: 'Dispositivos pareados',
+      noDevices: 'Nenhum dispositivo pareado.',
+      online: 'Online',
+      lastSeen: (relative: string) => `Visto ${relative}`,
+      lastSeenOn: (date: string) => `Visto em ${date}`,
+      neverSeen: 'Nunca conectado',
+      pushOn: 'Notificações ativas',
+      revoke: 'Revogar',
+      revokeConfirm: (name: string) => `Revogar "${name}"? O dispositivo perde o acesso na hora.`,
+      forget: 'Esquecer servidor',
+      forgetConfirm: 'Desregistrar este computador do servidor? Os dispositivos pareados deixam de vê-lo.',
+      statusBar: 'Acesso remoto',
+      statusTooltip: (state: string) => `Acesso remoto: ${state}`
+    }
+  },
+  en: {
+    host: {
+      viewGone: 'The workspace was closed or reloaded before the request finished.',
+      viewTimeout: 'The workspace did not answer in time.',
+      openFailed: 'Could not open the session on the computer.',
+      closeFailed: 'Could not close the session on the computer.',
+      workspaceGone: 'This workspace is no longer open on the computer.',
+      conversationGone: 'This session is no longer open on the computer.',
+      tooLarge: 'The answer is too large for remote access.',
+      imageOmitted: '[image too large for remote access]',
+      truncated: '… (cut for remote access)',
+      editDirty: 'The file has unsaved changes on the computer: review the edit there.',
+      editChanged:
+        'The file changed on disk since the proposal: the edit was refused and Claude will read the file again.',
+      loginFailed: 'The Claude Code sign-in on the computer failed. Try again.',
+      loginNotRunning: 'No Claude Code sign-in is running on the computer. Start again.',
+      badRequest: 'Invalid request.',
+      unexpected: 'Unexpected error on the computer.'
+    },
+    access: {
+      unreachable: 'Could not reach the remote access server. Check the address and the connection.',
+      rejected: 'The server refused this computer. Register it again with the server token.',
+      replaced: 'Another copy of Walph connected with the same registration. Register this computer again.',
+      badProtocol: 'The server version does not match this Walph. Update both.',
+      serverError: (status: number) => `The remote access server answered with an error (${status}).`,
+      invalidAnswer: 'The remote access server sent an unexpected answer.',
+      noServer: 'Set the server address in "remote.serverUrl" in the settings.',
+      notRegistered: 'This computer is not registered with the remote access server yet.',
+      noKeychain: 'The system secure storage is not available, so this computer token cannot be kept.',
+      badToken: 'Invalid registration token.'
+    },
+    ui: {
+      title: 'Remote access',
+      intro:
+        'Follow and control the Claude Code sessions of this computer from a phone or another browser. Only this computer connects to the server; no port is opened here.',
+      state: {
+        off: 'Off',
+        unconfigured: 'Server not configured',
+        unregistered: 'Not registered',
+        connecting: 'Connecting…',
+        connected: 'Connected',
+        error: 'Refused'
+      },
+      server: 'Server',
+      computer: 'This computer',
+      enable: 'Turn on remote access',
+      openSettings: 'Configure server',
+      registerTitle: 'Register this computer',
+      registerHint: 'Paste the REGISTRATION_TOKEN set on the server. It is only used now and is not saved.',
+      tokenLabel: 'Registration token',
+      register: 'Register',
+      registered: 'Computer registered.',
+      pairTitle: 'Pair a device',
+      pairHint:
+        'Scan the QR code with the phone or open the address and type the code. The code lasts 5 minutes and works once.',
+      pair: 'Get a code',
+      newCode: 'Get another code',
+      codeLabel: 'Code',
+      expiresIn: (time: string) => `Expires in ${time}`,
+      expired: 'Code expired.',
+      qrAlt: 'QR code to pair a device',
+      copyLink: 'Copy address',
+      devicesTitle: 'Paired devices',
+      noDevices: 'No paired devices.',
+      online: 'Online',
+      lastSeen: (relative: string) => `Seen ${relative}`,
+      lastSeenOn: (date: string) => `Seen on ${date}`,
+      neverSeen: 'Never connected',
+      pushOn: 'Notifications on',
+      revoke: 'Revoke',
+      revokeConfirm: (name: string) => `Revoke "${name}"? The device loses access right away.`,
+      forget: 'Forget server',
+      forgetConfirm: 'Unregister this computer from the server? The paired devices stop seeing it.',
+      statusBar: 'Remote access',
+      statusTooltip: (state: string) => `Remote access: ${state}`
+    }
+  },
+  es: {
+    host: {
+      viewGone: 'El workspace se cerró o se recargó antes de terminar la solicitud.',
+      viewTimeout: 'El workspace no respondió a tiempo.',
+      openFailed: 'No se pudo abrir la sesión en el ordenador.',
+      closeFailed: 'No se pudo cerrar la sesión en el ordenador.',
+      workspaceGone: 'Este workspace ya no está abierto en el ordenador.',
+      conversationGone: 'Esta sesión ya no está abierta en el ordenador.',
+      tooLarge: 'La respuesta es demasiado grande para el acceso remoto.',
+      imageOmitted: '[imagen demasiado grande para el acceso remoto]',
+      truncated: '… (recortado para el acceso remoto)',
+      editDirty: 'El archivo tiene cambios sin guardar en el ordenador: revisa la edición allí.',
+      editChanged:
+        'El archivo cambió en el disco desde la propuesta: la edición se rechazó y Claude volverá a leer el archivo.',
+      loginFailed: 'El inicio de sesión de Claude Code en el ordenador falló. Inténtalo de nuevo.',
+      loginNotRunning: 'No hay ningún inicio de sesión de Claude Code en curso en el ordenador. Empieza de nuevo.',
+      badRequest: 'Solicitud no válida.',
+      unexpected: 'Error inesperado en el ordenador.'
+    },
+    access: {
+      unreachable: 'No se pudo contactar con el servidor de acceso remoto. Revisa la dirección y la conexión.',
+      rejected: 'El servidor rechazó este ordenador. Regístralo de nuevo con el token del servidor.',
+      replaced: 'Otra copia de Walph se conectó con el mismo registro. Registra este ordenador de nuevo.',
+      badProtocol: 'La versión del servidor no es compatible con este Walph. Actualiza ambos.',
+      serverError: (status: number) => `El servidor de acceso remoto respondió con un error (${status}).`,
+      invalidAnswer: 'El servidor de acceso remoto respondió algo inesperado.',
+      noServer: 'Define la dirección del servidor en "remote.serverUrl" en la configuración.',
+      notRegistered: 'Este ordenador aún no está registrado en el servidor de acceso remoto.',
+      noKeychain:
+        'El almacenamiento seguro del sistema no está disponible, así que no se puede guardar el token de este ordenador.',
+      badToken: 'Token de registro no válido.'
+    },
+    ui: {
+      title: 'Acceso remoto',
+      intro:
+        'Sigue y controla las sesiones de Claude Code de este ordenador desde el móvil u otro navegador. Solo este ordenador se conecta al servidor; no se abre ningún puerto aquí.',
+      state: {
+        off: 'Desactivado',
+        unconfigured: 'Servidor sin configurar',
+        unregistered: 'Sin registrar',
+        connecting: 'Conectando…',
+        connected: 'Conectado',
+        error: 'Rechazado'
+      },
+      server: 'Servidor',
+      computer: 'Este ordenador',
+      enable: 'Activar acceso remoto',
+      openSettings: 'Configurar servidor',
+      registerTitle: 'Registrar este ordenador',
+      registerHint: 'Pega el REGISTRATION_TOKEN definido en el servidor. Solo se usa ahora y no se guarda.',
+      tokenLabel: 'Token de registro',
+      register: 'Registrar',
+      registered: 'Ordenador registrado.',
+      pairTitle: 'Emparejar un dispositivo',
+      pairHint:
+        'Escanea el código QR con el móvil o abre la dirección y escribe el código. El código dura 5 minutos y sirve una vez.',
+      pair: 'Generar código',
+      newCode: 'Generar otro código',
+      codeLabel: 'Código',
+      expiresIn: (time: string) => `Caduca en ${time}`,
+      expired: 'Código caducado.',
+      qrAlt: 'Código QR para emparejar un dispositivo',
+      copyLink: 'Copiar dirección',
+      devicesTitle: 'Dispositivos emparejados',
+      noDevices: 'Ningún dispositivo emparejado.',
+      online: 'En línea',
+      lastSeen: (relative: string) => `Visto ${relative}`,
+      lastSeenOn: (date: string) => `Visto el ${date}`,
+      neverSeen: 'Nunca conectado',
+      pushOn: 'Notificaciones activas',
+      revoke: 'Revocar',
+      revokeConfirm: (name: string) => `¿Revocar "${name}"? El dispositivo pierde el acceso al instante.`,
+      forget: 'Olvidar servidor',
+      forgetConfirm: '¿Quitar el registro de este ordenador del servidor? Los dispositivos emparejados dejan de verlo.',
+      statusBar: 'Acceso remoto',
+      statusTooltip: (state: string) => `Acceso remoto: ${state}`
+    }
+  }
+})

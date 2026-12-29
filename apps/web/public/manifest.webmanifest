@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "Walph",
+  "short_name": "Walph",
+  "description": "Follow and drive the Claude Code sessions of your desktops from any browser.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0a090f",
+  "theme_color": "#0a090f",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

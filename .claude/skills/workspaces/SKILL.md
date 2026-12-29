@@ -1,9 +1,9 @@
 ---
 name: workspaces
-description: Window and workspace patterns: BaseWindow + one WebContentsView per workspace (src/main/window), the folder owned by main per view, sessions and windows.json, the close/quit guard, dormant and hibernated views, viewActive gating and the welcome screen (recent folders, open many, open with prompt). Use when creating or reviewing code in src/main/window, ipc/workspaces.ts, ipc/window.ts, ipc/session.ts, workspaceLifecycle.ts or anything owned per view.
+description: Window and workspace patterns: BaseWindow + one WebContentsView per workspace (apps/desktop/src/main/window), the folder owned by main per view, sessions and windows.json, the close/quit guard, dormant and hibernated views, viewActive gating and the welcome screen (recent folders, open many, open with prompt). Use when creating or reviewing code in apps/desktop/src/main/window, ipc/workspaces.ts, ipc/window.ts, ipc/session.ts, workspaceLifecycle.ts or anything owned per view.
 ---
 
-# Windows and workspaces (`src/main/window`)
+# Windows and workspaces (`apps/desktop/src/main/window`)
 
 The VIEW webContents is the unit of ownership: every per-view resource (watcher, ptys, LSP, Claude, docker, settings,
 session) dies with it. Disposable resources (processes, ptys, managers, conversations) live in a
@@ -15,7 +15,7 @@ session) dies with it. Disposable resources (processes, ptys, managers, conversa
 - **Each window's (= each workspace view's) folder lives in main** (`window/windows.ts`): assigned at creation
   (argv, `windows.json` restore, Abrir Recente) or by `workspace.open`; `workspace.current()` returns it on every call
   (a reload keeps the folder).
-- The same folder is never in two windows (`samePath` from `shared/pathCompare.ts`; the single path comparison of the
+- The same folder is never in two windows (`samePath` from `packages/shared/src/pathCompare.ts`; the single path comparison of the
   repo, string-only (no `node:path`): `pathKey`/`samePath`/`isInside(root, path, { strict, caseSensitive, nfc… })`,
   case-insensitive on macOS/Windows and NFC on macOS by default; the renderer's `lib/path.ts` wraps it with a required
   platform, and its `isInside` is exact in case/Unicode because callers slice by `root.length`); opening it focuses the

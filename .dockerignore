@@ -1,0 +1,25 @@
+# Build context of apps/api/Dockerfile: the manifests, the lockfile and the sources of shared, ui, web and api.
+**/node_modules
+**/dist
+**/out
+**/coverage
+**/test-results
+**/playwright-report
+**/*.tsbuildinfo
+**/*.test.ts
+**/*.test.tsx
+**/.DS_Store
+.git
+.github
+.claude
+.vscode
+docs
+site
+scripts
+*.md
+apps/desktop/*
+!apps/desktop/package.json
+apps/web/e2e
+apps/api/Dockerfile
+**/relay-data
+**/.env*

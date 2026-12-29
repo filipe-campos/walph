@@ -34,7 +34,7 @@ Read extra skill files **only when the task touches that layer**:
 
 # Architecture Guidelines
 
-- `src/renderer/src/store.ts` — state base (types, `State`, selectors, `get`/`set`); actions live in the modules beside it (`tabActions.ts`, `gitActions.ts`…). `components/` — UI. `lib/` — pure, testable utilities.
+- `apps/desktop/src/renderer/src/store.ts` — state base (types, `State`, selectors, `get`/`set`); actions live in the modules beside it (`tabActions.ts`, `gitActions.ts`…). `components/` — UI. `lib/` — pure, testable utilities.
 - The renderer **never** touches Node. If a capability is missing from `window.api`, stop and report exactly what is
   needed (the `main-developer` agent adds it) — unless the caller explicitly asked you for both sides.
 - UI text only through the i18n catalogs (`useT()`/`t()`), written in pt-BR, English and Spanish; code, comments, identifiers and test names in English (short comments explaining *why*).

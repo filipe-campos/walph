@@ -1,0 +1,160 @@
+/* ---------- Remote access (remote.manage) ---------- */
+
+.modal.remote-modal {
+  width: 560px;
+  max-width: 100%;
+  max-height: min(720px, calc(100% - 32px));
+}
+
+.remote-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-4) var(--space-4);
+}
+
+.remote-body:focus {
+  outline: none;
+}
+
+.remote-intro {
+  margin: 0 0 var(--space-3);
+}
+
+.remote-section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+
+.remote-section p {
+  margin: 0;
+}
+
+.remote-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.remote-title {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.remote-state {
+  font-size: var(--text-label);
+  color: var(--ink-muted);
+}
+
+.remote-state-connected {
+  color: var(--success);
+}
+
+.remote-state-error {
+  color: var(--danger);
+}
+
+.remote-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  font-size: var(--text-label);
+}
+
+.remote-input {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+}
+
+.remote-register {
+  display: flex;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.remote-error {
+  color: var(--danger);
+}
+
+.remote-pairing {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.remote-qr {
+  border-radius: var(--radius-md);
+}
+
+.remote-code-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.remote-code {
+  font-family: var(--font-mono);
+  font-size: calc(var(--text-title) * 1.5);
+  letter-spacing: 0.12em;
+  color: var(--ink);
+}
+
+.remote-url {
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.remote-devices {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.remote-device {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+}
+
+.remote-device-name {
+  font-weight: 500;
+}
+
+.remote-device-meta {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-label);
+}
+
+.remote-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink-faint);
+}
+
+.remote-dot-online {
+  background: var(--success);
+}

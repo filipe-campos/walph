@@ -2,7 +2,7 @@
 // Talks to the Walph MAIN process through the Node inspector (port WALPH_INSPECT_PORT, default 9334).
 //
 //   main.mjs command <id>         sends app:command <id> to the target view — the same path the menu shortcuts take.
-//                                 <id> is a CommandId from src/shared/commands.ts, e.g. editor.save, workbench.closeTab,
+//                                 <id> is a CommandId from packages/shared/src/commands.ts, e.g. editor.save, workbench.closeTab,
 //                                 view.search, terminal.toggle, workbench.showCommandPalette, workspace.select2,
 //                                 workspace.add, workspace.close
 //                                 Use this instead of a synthetic ⌘S.
