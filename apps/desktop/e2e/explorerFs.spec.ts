@@ -222,7 +222,8 @@ test.describe('move and drag', () => {
     await expect.poll(() => existsSync(join(repo, 'other', 'a.txt'))).toBe(true)
     await expect.poll(() => existsSync(join(repo, 'a.txt'))).toBe(false)
     expect(readFileSync(join(repo, 'other', 'a.txt'), 'utf8')).toBe('a\n')
-    await expect(row('a.txt')).toHaveCount(0)
+    // The tree reveals the active tab's file: the row is now the one inside `other`.
+    await expect(row('a.txt')).toHaveAttribute('aria-level', '2')
     await expect(tab('a.txt')).toBeVisible()
     await expect(page.locator('.tab-bar .tab.active')).toHaveAttribute('title', join(repo, 'other', 'a.txt'))
   })

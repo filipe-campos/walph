@@ -449,7 +449,7 @@ test.describe('keyboard in the Git view', () => {
     await expect(page.locator('.tab-bar .tab .tab-label', { hasText: 'b.txt' })).toBeVisible()
   })
 
-  test('clicking the last commit in the status bar opens the history with that commit expanded', async ({
+  test('clicking the last commit in the status bar opens the graph with that commit selected', async ({
     launch,
     tmp
   }) => {
@@ -460,12 +460,9 @@ test.describe('keyboard in the Git view', () => {
     await open(launch, repo)
 
     await page.locator('.status-bar [data-status="commit"]').click()
-    const rows = page.locator('.commit-row')
-    await expect(rows).toHaveCount(2)
-    await expect(rows.first()).toHaveAttribute('aria-expanded', 'true')
-    await expect(rows.nth(1)).toHaveAttribute('aria-expanded', 'false')
-    await expect(
-      page.locator('.commit-file', { has: page.locator('.tree-label', { hasText: /^b\.txt$/ }) })
-    ).toBeVisible()
+    await expect(page.locator('.graph-row')).toHaveCount(2)
+    await expect(page.locator('.graph-row.selected')).toHaveCount(1)
+    await expect(page.locator('.graph-row.selected')).toContainText('segundo')
+    await expect(page.locator('.graph-details .graph-file', { hasText: 'b.txt' })).toBeVisible()
   })
 })
