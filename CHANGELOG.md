@@ -7,6 +7,66 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-29
+
+First release with the changes of 0.8.0 and 0.9.0, which were tagged but not published.
+
+### Fixed
+
+- Unit tests that compared POSIX paths now pass on Windows, which unblocks the release pipeline.
+
+## [0.9.0] - 2026-12-29
+
+Tagged but not published: its changes ship in 0.9.1.
+
+### Added
+
+- Remote access: follow and drive the Claude sessions of your desktops from any browser, phone included, through a
+  relay you host yourself. See [docs/remote.md](docs/remote.md).
+  - A relay (`apps/api`): one Docker image that also serves the web app, with desktop registration, device pairing by
+    QR code, WebSocket routing, Web Push, hashed tokens, `Origin` checks and rate limits.
+  - A web app (`apps/web`), installable as a PWA: the workspaces and sessions of every paired desktop, the live
+    conversation, permission, question and elicitation cards, and the same controls as the desktop panel (permission
+    modes including bypass when the desktop allows it, model and effort, `@` file mentions, images, favorite commands,
+    rewind, duplicate, export, `/clear`, `/usage`, `/mcp`, `/login`, `/logout`, session history, prompt history and
+    drafts).
+  - On the desktop: the **Remote Access: Manage** command and a status bar item to register with a relay, pair and
+    revoke devices; sessions opened from a device show up as tabs without stealing focus, dormant workspaces load in
+    the background, and the desktop token is encrypted with the OS keychain.
+- The `/mcp` manager, the session history and the favorite commands strip are shared by the desktop and the web app.
+
+### Changed
+
+- The repository is now a pnpm monorepo: `apps/desktop` (the IDE), `apps/api`, `apps/web`, `packages/shared` and
+  `packages/ui`. Building and running the desktop app is unchanged (`pnpm dev`, `pnpm dist`).
+
+### Fixed
+
+- Session titles set by the user are no longer reported as automatic titles to other clients.
+
+## [0.8.0] - 2026-12-22
+
+Tagged but not published: its changes ship in 0.9.1.
+
+### Added
+
+- Git graph editor tab with lanes, refs and commit details, and actions to check out, create a branch here,
+  cherry-pick, revert and copy the hash or the message. The last commit in the status bar opens it.
+- The active editor file is revealed and selected in the explorer (`explorer.autoReveal`).
+- "Copy Relative Path" in the editor tab menu.
+- Claude session tabs can be reordered by dragging.
+
+### Changed
+
+- Claude Agent SDK updated to 0.3.355.
+
+### Fixed
+
+- Inline blame no longer shifts lines, flickers while typing or steals the editor focus.
+- The Markdown preview scroll stays in sync with the source in both directions.
+
+## [0.7.0] - 2026-11-11
+
 ### Added
 
 - Walph is now open source under the [MIT License](LICENSE).
@@ -14,7 +74,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Funding links and a "Apoiar o Walph" (Support Walph) entry in the Help menu.
 - New documentation for contributors, including an architecture overview in `docs/`.
 
-## [0.5.0] - 2026-11-03
+Versions before 0.7.0 were released before the repository became public.
+
+## 0.5.0 - 2026-11-03
 
 ### Added
 
@@ -47,7 +109,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Auto save stays suspended while a window is closing, and unsaved changes prompts are consistent.
 - The explorer context menu reports an error instead of failing silently.
 
-## [0.4.0] - 2026-10-21
+## 0.4.0 - 2026-10-21
 
 ### Added
 
@@ -71,7 +133,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The first message of a conversation waits (up to 15 seconds) for MCP servers to connect, and warns about the ones that
   did not.
 
-## [0.3.0] - 2026-10-20
+## 0.3.0 - 2026-10-20
 
 ### Added
 
@@ -90,7 +152,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The workspace tab pulses with a yellow border while Claude is waiting for the user.
 - The status bar branch shows an asterisk when there are uncommitted changes.
 
-## [0.2.1] - 2026-10-19
+## 0.2.1 - 2026-10-19
 
 ### Fixed
 
@@ -98,7 +160,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Markdown highlighting supports GFM (strikethrough, tables, task lists) and highlights fenced code blocks, with
   dedicated colors for bold, italic, strikethrough, inline code, quotes and headings.
 
-## [0.2.0] - 2026-10-19
+## 0.2.0 - 2026-10-19
 
 First tagged release.
 
@@ -129,9 +191,8 @@ First tagged release.
 - `walph` command line launcher, installable from the app on macOS, Windows and Linux.
 - Walph design system applied across the UI, with Geist and JetBrains Mono fonts bundled.
 
-[Unreleased]: https://github.com/filipe-campos/walph/compare/v0.5.0...HEAD
-[0.5.0]: https://github.com/filipe-campos/walph/compare/v0.4.0...v0.5.0
-[0.4.0]: https://github.com/filipe-campos/walph/compare/v0.3.0...v0.4.0
-[0.3.0]: https://github.com/filipe-campos/walph/compare/v0.2.1...v0.3.0
-[0.2.1]: https://github.com/filipe-campos/walph/compare/v0.2.0...v0.2.1
-[0.2.0]: https://github.com/filipe-campos/walph/releases/tag/v0.2.0
+[Unreleased]: https://github.com/filipe-campos/walph/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/filipe-campos/walph/compare/v0.9.0...v0.9.1
+[0.9.0]: https://github.com/filipe-campos/walph/compare/v0.8.0...v0.9.0
+[0.8.0]: https://github.com/filipe-campos/walph/compare/v0.7.0...v0.8.0
+[0.7.0]: https://github.com/filipe-campos/walph/releases/tag/v0.7.0
