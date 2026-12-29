@@ -56,6 +56,11 @@ Walph opens arbitrary folders and repositories and runs external tools on them, 
   consent are in scope.
 - **Untrusted output.** Language server, docker and git output rendered in the UI (for example Markdown hovers) that
   leads to script execution.
+- **Remote access (`apps/api` relay, `apps/web` app and the desktop dispatcher).** Pairing, device and desktop token
+  handling, the device cookie and `Origin` checks, the routing between desktops and devices, and the validation of what
+  a paired device asks the desktop to do. Anything that lets someone who is not a paired device reach a desktop, lets
+  one desktop or device act as another, escapes the workspace folder through a remote request, or leaks tokens is in
+  scope. See [docs/remote.md](docs/remote.md) for the security model.
 - **Auto update and the `walph` launcher.** Anything that allows installing an update not published in the official
   GitHub Releases, or hijacking the installed command.
 
@@ -67,4 +72,8 @@ Out of scope:
 - Code executed by tools the user runs on purpose (terminal commands, tasks, language servers or MCP servers the user
   configured).
 - Issues that require an already compromised machine or physical access.
+- Actions taken from a device the owner paired: a paired device is meant to do what the Claude panel does on the
+  computer, including approving tools and turning on bypass when the desktop allows it.
+- The relay seeing message contents: TLS ends at the relay by design (see [docs/remote.md](docs/remote.md)).
+- Misconfiguration of a self-hosted relay (no HTTPS, a weak `REGISTRATION_TOKEN`, an exposed data folder).
 - Unsigned builds produced locally with `pnpm dist`.

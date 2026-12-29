@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="build/icon.png" alt="Walph logo" width="128" height="128" />
+<img src="apps/desktop/build/icon.png" alt="Walph logo" width="128" height="128" />
 
 # Walph
 
@@ -49,6 +49,15 @@ session, no typing. Favorites are saved per project.
   <img src="docs/images/favorite-commands.png" alt="Pinned commands above the Claude Code prompt" width="560" />
 </p>
 
+### 4. Your Claude sessions on your phone
+
+Walph Remote lets you follow and drive the Claude sessions of your desktops from any browser, phone included. Pair a
+device once with a QR code and you get every workspace and session of the computer: read the conversation as it
+streams, approve permissions and answer questions, send prompts with images and files, open, resume or rewind sessions
+and run any command, including `/mcp`, `/login` and `/clear`. Push notifications tell you when a session finishes or
+needs you. It runs through a small relay you host yourself (one Docker image); your desktop only makes outbound
+connections. See [docs/remote.md](docs/remote.md).
+
 ## Why Walph
 
 Most editors bolt AI on as an extension. Walph was built from scratch around the way you actually work with an agent:
@@ -78,8 +87,8 @@ keyboard. The UI is available in Brazilian Portuguese, English and Spanish.
 
 ### Editor with split groups and LSP
 
-- CodeMirror 6 editor with up to two side by side groups sharing the same document, preview tabs, minimap, git gutter,
-  live Markdown preview and an image viewer.
+- CodeMirror 6 editor split into up to eight groups (side by side and stacked) sharing the same document, preview tabs,
+  minimap, git gutter, inline blame, live Markdown preview and an image viewer.
 - Never lose work: native "Save / Don't Save / Cancel" on close, disk change detection with a conflict bar, line ending,
   indentation and encoding (UTF-8, UTF-8 BOM, UTF-16 LE/BE, Windows-1252, ISO-8859-1) preserved on save.
 - TypeScript and JavaScript language server bundled; plug in any other server (Pyright, etc.) via `lsp.servers`.
@@ -90,6 +99,7 @@ keyboard. The UI is available in Brazilian Portuguese, English and Spanish.
 
 - Stage, commit and amend, undo last commit, discard, branches (local and remote), stash, paginated history with
   read-only diffs, pull, push, sync and publish branch.
+- A git graph tab with lanes, refs and commit details, plus checkout, create branch here, cherry-pick and revert.
 - Clone a repository with progress and cancel, and open it straight into a new workspace.
 
 ![The git view with staged changes, a side by side diff and the history](docs/images/git.png)
@@ -117,6 +127,14 @@ keyboard. The UI is available in Brazilian Portuguese, English and Spanish.
   split layout and panel sizes come back when you reopen.
 - A welcome screen with recent folders and "start with Claude": type a request and Walph opens the folder with a
   session already working on it.
+
+### Remote access
+
+- A self-hosted relay (`apps/api`, one Docker image that also serves the web app) and an installable web app
+  (`apps/web`) that drives the Claude panel of every paired desktop: workspaces, sessions, permissions, prompts, local
+  commands, MCP servers, account login and Web Push notifications.
+- Pairing by QR code, revocable devices, tokens stored hashed on the relay and encrypted with the OS keychain on the
+  desktop.
 
 ### Command palette, themes and keybindings
 
@@ -166,12 +184,18 @@ Claude and Claude Code are trademarks of Anthropic, PBC.
 
 Requirements: Node.js 24 and [pnpm](https://pnpm.io) (pnpm only; npm and yarn are not supported).
 
+The repository is a pnpm monorepo: `apps/desktop` (the IDE), `apps/api` (the remote access relay), `apps/web` (the
+remote web app), `packages/shared` (the contract between them) and `packages/ui` (the components the desktop and the
+web app share).
+
 ```bash
 pnpm install      # installs deps, downloads the Electron binary, rebuilds node-pty
 pnpm dev          # runs the app in dev mode (pnpm dev <folder> opens a folder)
-pnpm check        # typecheck + lint + unit tests, must pass with zero warnings
+pnpm check        # typecheck + lint + knip + unit tests, must pass with zero warnings
 pnpm test:e2e     # builds the app and runs the Playwright end-to-end suite
 pnpm dist         # builds the installer for the current OS into apps/desktop/dist/
+pnpm dev:api      # runs the relay from source (see docs/remote.md for its variables)
+pnpm dev:web      # runs the remote web app, proxying to the relay
 ```
 
 > [!TIP]
@@ -184,6 +208,8 @@ pnpm dist         # builds the installer for the current OS into apps/desktop/di
 
 - [Keyboard shortcuts and feature reference](docs/shortcuts.md)
 - [Architecture overview](docs/architecture.md)
+- [Remote access: deploying the relay, pairing and security](docs/remote.md)
+- [Changelog](CHANGELOG.md)
 
 ## Contributing
 

@@ -1,3 +1,4 @@
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parseConfig } from './config'
 
@@ -11,7 +12,7 @@ describe('parseConfig', () => {
       host: '0.0.0.0',
       publicUrl: 'https://relay.example.com',
       registrationToken: TOKEN,
-      dataDir: '/data',
+      dataDir: resolve('/data'),
       webRoot: null,
       vapidKeys: null,
       vapidSubject: 'mailto:walph@relay.example.com',
@@ -39,8 +40,8 @@ describe('parseConfig', () => {
       port: 3000,
       host: '127.0.0.1',
       publicUrl: 'https://relay.example.com:8443',
-      dataDir: '/var/lib/walph',
-      webRoot: '/srv/web',
+      dataDir: resolve('/var/lib/walph'),
+      webRoot: resolve('/srv/web'),
       vapidKeys: { publicKey: 'public', privateKey: 'private' },
       vapidSubject: 'https://example.com/contact',
       trustProxy: 1,

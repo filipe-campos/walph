@@ -38,15 +38,19 @@ pnpm dev <dir>    # same, opening a folder
 
 ## Project layout
 
-Walph is a pnpm monorepo. The IDE is an Electron app with three processes sharing one typed contract:
+Walph is a pnpm monorepo. The IDE is an Electron app with three processes sharing one typed contract; the remote access
+relay and web app live beside it:
 
 | Path                         | What lives there                                                                               |
 | ---------------------------- | ---------------------------------------------------------------------------------------------- |
 | `packages/shared/src/`       | The contract between main and renderer (`types/`, one file per domain), commands and settings  |
+| `packages/ui/src/`           | Tokens, common components and the Claude conversation UI shared by the desktop and the web app |
 | `apps/desktop/src/main/`     | Main process: windows, native menu, IPC handlers (`ipc/<domain>.ts`) and pure logic per domain |
 | `apps/desktop/src/preload/`  | Exposes `window.api` through `contextBridge`. Forwards only, no logic                          |
 | `apps/desktop/src/renderer/` | React UI: zustand store and actions, commands, CodeMirror editor, xterm terminal, Claude panel |
 | `apps/desktop/e2e/`          | Playwright specs that launch the built app against a temporary repository                      |
+| `apps/api/`                  | The remote access relay (Fastify, Docker image in `apps/api/Dockerfile`)                       |
+| `apps/web/`                  | The remote web app (React PWA) and its Playwright specs against a fake desktop                 |
 
 A new capability always starts in `packages/shared/src/types/<domain>.ts`, then gets an entry in the IPC spec (`packages/shared/src/ipcSpec.ts`, from
 which the typed channel maps and the preload bridge are generated), a main handler and finally a renderer action. See [docs/architecture.md](docs/architecture.md) for the full picture.
@@ -64,7 +68,11 @@ the conventions and pitfalls of each area, so they are worth reading before touc
 ```bash
 pnpm check        # typecheck + lint + knip + docs:check + unit tests. Must be green with zero warnings
 pnpm test:e2e     # builds the app and runs the Playwright suite
+pnpm test:e2e:web # builds the web app and runs its Playwright suite against an in-process relay
 ```
+
+For the remote access stack, `pnpm dev:api` runs the relay from source and `pnpm dev:web` the web app (see
+[docs/remote.md](docs/remote.md)).
 
 - `pnpm check` runs `pnpm typecheck` (TypeScript 7 for the node, web and e2e projects), `pnpm lint` (ESLint with
   `--max-warnings 0`, including the layer-boundary and import-cycle rules, plus `prettier --check`), `pnpm knip`
@@ -73,7 +81,8 @@ pnpm test:e2e     # builds the app and runs the Playwright suite
   linter and editor tooling.
 - Run `pnpm test:e2e` when your change touches behavior the E2E suite covers (windows, workspaces, editor, explorer,
   git, Claude panel and so on). On Linux, run it under Xvfb (`xvfb-run pnpm test:e2e`), as CI does.
-- CI runs the full gate plus E2E on Linux and the unit tests on macOS and Windows for every pull request.
+- CI runs the full gate, the desktop and web E2E suites on Linux, the relay image build and the unit tests on macOS and
+  Windows for every pull request.
 - New pure logic comes with a `.test.ts` next to it. New user flows should get an E2E spec in `apps/desktop/e2e/<feature>.spec.ts`.
 
 ## Code style

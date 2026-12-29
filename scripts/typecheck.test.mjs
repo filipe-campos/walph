@@ -1,3 +1,4 @@
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { collectProjects, stripJsonc } from './typecheck.mjs'
 
@@ -19,11 +20,13 @@ describe('stripJsonc', () => {
 })
 
 describe('collectProjects', () => {
+  // Keyed by the resolved path: on Windows `resolve` adds the drive and backslashes.
   const files = {
-    '/r/tsconfig.json': '{ "files": [], "references": [{ "path": "./tools.json" }, { "path": "./app" }] }',
-    '/r/tools.json': '{ "include": ["x.ts"] }',
-    '/r/app/tsconfig.json': '{ "files": [], "references": [{ "path": "./a.json" }, { "path": "../tools.json" }] }',
-    '/r/app/a.json': '{ "include": ["src"], "references": [{ "path": "../tools.json" }] }'
+    [resolve('/r/tsconfig.json')]: '{ "files": [], "references": [{ "path": "./tools.json" }, { "path": "./app" }] }',
+    [resolve('/r/tools.json')]: '{ "include": ["x.ts"] }',
+    [resolve('/r/app/tsconfig.json')]:
+      '{ "files": [], "references": [{ "path": "./a.json" }, { "path": "../tools.json" }] }',
+    [resolve('/r/app/a.json')]: '{ "include": ["src"], "references": [{ "path": "../tools.json" }] }'
   }
   const read = (path) => {
     const text = files[path]
@@ -32,6 +35,9 @@ describe('collectProjects', () => {
   }
 
   it('expands solution files and returns each leaf project once, in reference order', () => {
-    expect(collectProjects('/r/tsconfig.json', read)).toEqual(['/r/tools.json', '/r/app/a.json'])
+    expect(collectProjects(resolve('/r/tsconfig.json'), read)).toEqual([
+      resolve('/r/tools.json'),
+      resolve('/r/app/a.json')
+    ])
   })
 })

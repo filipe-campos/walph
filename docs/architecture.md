@@ -1,6 +1,7 @@
 # Architecture
 
-Walph is an Electron app with three processes and one shared contract:
+Walph is an Electron app with three processes and one shared contract, plus an optional remote access stack (a relay
+and a web app, described at the end of this page):
 
 - **main** (Node.js): owns every window, workspace, file, external process and setting.
 - **preload**: exposes a typed `window.api` through `contextBridge`. It only forwards calls, with zero logic.
@@ -11,8 +12,10 @@ Stack: Electron 45, electron-vite 6, React 19, TypeScript 7, zustand, CodeMirror
 
 ## Source tree
 
-The repo is a pnpm monorepo: `apps/desktop` is the IDE and `packages/shared` the contract it shares (source only,
-imported through the `@shared/*` alias). Lint, formatting, tests, knip and the typecheck runner live at the root.
+The repo is a pnpm monorepo: `apps/desktop` is the IDE, `apps/api` the relay and `apps/web` the remote web app.
+`packages/shared` (the contract) and `packages/ui` (the tokens, common components and the Claude conversation UI the
+desktop shares with the web app) are source only, imported through the `@shared/*` and `@ui/*` aliases. Lint,
+formatting, tests, knip and the typecheck runner live at the root.
 
 ```
 packages/shared/src/   Contract between main and renderer (no runtime dependencies on Electron)
@@ -24,6 +27,9 @@ packages/shared/src/   Contract between main and renderer (no runtime dependenci
   settings.ts          Settings schema, defaults, user-only keys and mergeSettings (default ← user ← workspace)
   pathCompare.ts       The single path comparison used across the repo
   i18n/                t(), locales and one message catalog per domain (pt-BR, en, es)
+  claude/              The client model of a Claude conversation and its reducer (used by main, renderer and web)
+  remote/              Remote access wire protocol: frames, the desktop RPC spec and the HTTP routes
+packages/ui/src/       Shared UI: tokens and styles, common components, the Claude timeline, cards, MCP manager, hosts
 apps/desktop/
   src/main/
     index.ts           App lifecycle, single instance lock, startup
@@ -55,6 +61,8 @@ apps/desktop/
   e2e/                 Playwright specs that launch the built app with a temp repo and an isolated user data dir
   scripts/             electron-builder hooks (dmg icon, tsserver libs) and the Electron name patch
   build/               Icons and macOS entitlements used by electron-builder
+apps/api/src/          The relay (Fastify): pairing, desktop and device auth, RPC and event routing, Web Push, static web
+apps/web/src/          The remote PWA: relay socket, store built on the shared reducer, pages, service worker in sw/
 scripts/               Repo tooling: typecheck runner and doc path checker
 ```
 
@@ -127,11 +135,21 @@ memory, unless something would be lost (unsaved files, a running Claude turn, an
   user-only: a repository's `.walph/settings.json` cannot set them.
 - External links open in the system browser, no remote content loads in the window, and a CSP is set in `index.html`.
 
+## Remote access
+
+The desktop opens an outbound WebSocket to a relay the user hosts (`apps/api`), and paired browsers connect to the
+same relay through the web app (`apps/web`). The relay routes RPC calls from devices to desktops and events back, and
+keeps no Claude data. On the desktop, `src/main/remote/` holds the connection, the dispatcher of the remote API (every
+argument validated as untrusted), the event stream and push notifications; `claude/mirror.ts` keeps the client view of
+every conversation, which is the snapshot a device gets. Deployment, pairing and the security model are in
+[remote.md](remote.md).
+
 ## Testing
 
-- **Unit:** Vitest with two projects: `node` for main, preload and shared, and `renderer` on jsdom.
+- **Unit:** Vitest projects at the root: `shared`, `scripts`, `ui`, `api`, `web`, `desktop-node` (main and preload)
+  and `desktop-renderer` (jsdom).
 - **End to end:** Playwright launches the built app (`apps/desktop/out/main/index.js`) with a temporary repository and an isolated
   `--user-data-dir`, with hidden windows. Claude and Docker are replaced by fakes in these runs.
-- **CI:** `ci.yml` runs typecheck, lint, knip, docs:check, unit tests with coverage and the E2E suite on Linux (Xvfb), plus unit tests on
-  macOS and Windows. `release.yml` builds and publishes installers for all three platforms when a `v<version>` tag is
+- **CI:** `ci.yml` runs typecheck, lint, knip, docs:check, unit tests with coverage, the desktop E2E suite on Linux
+  (Xvfb), the web E2E suite and the relay Docker image, plus unit tests on macOS and Windows. `release.yml` builds and publishes installers for all three platforms when a `v<version>` tag is
   pushed.

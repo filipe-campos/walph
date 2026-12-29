@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="build/icon.png" alt="Logo do Walph" width="128" height="128" />
+<img src="apps/desktop/build/icon.png" alt="Logo do Walph" width="128" height="128" />
 
 # Walph
 
@@ -49,6 +49,15 @@ atual, sem digitar. Os favoritos ficam salvos por projeto.
   <img src="docs/images/favorite-commands.png" alt="Commands fixados acima do prompt do Claude Code" width="560" />
 </p>
 
+### 4. As suas sessões do Claude no celular
+
+O Walph Remote deixa você acompanhar e conduzir as sessões do Claude dos seus computadores de qualquer navegador,
+inclusive o do celular. Pareie o dispositivo uma vez com um QR code e você tem todos os workspaces e sessões do
+computador: leia a conversa enquanto ela chega, aprove permissões e responda perguntas, mande prompts com imagens e
+arquivos, abra, retome ou volte sessões e rode qualquer comando, inclusive `/mcp`, `/login` e `/clear`. Notificações
+push avisam quando uma sessão termina ou precisa de você. Funciona por um relay pequeno que você mesmo hospeda (uma
+imagem Docker); o computador só faz conexões de saída. Veja [docs/remote.md](docs/remote.md) (em inglês).
+
 ## Por que o Walph
 
 A maioria dos editores pendura a IA numa extensão. O Walph foi construído do zero em torno de como você realmente
@@ -80,8 +89,8 @@ containers) que não atrapalha e responde ao teclado. A interface está disponí
 
 ### Editor com grupos divididos e LSP
 
-- Editor CodeMirror 6 com até dois grupos lado a lado compartilhando o mesmo documento, abas de preview, minimapa,
-  marcas do git na calha, preview do Markdown ao vivo e visualizador de imagens.
+- Editor CodeMirror 6 dividido em até oito grupos (lado a lado e empilhados) compartilhando o mesmo documento, abas de
+  preview, minimapa, marcas do git na calha, blame inline, preview do Markdown ao vivo e visualizador de imagens.
 - Nunca perder trabalho: "Salvar / Não Salvar / Cancelar" nativo ao fechar, detecção de mudanças no disco com barra
   de conflito, fim de linha, indentação e codificação (UTF-8, UTF-8 com BOM, UTF-16 LE/BE, Windows-1252, ISO-8859-1)
   preservados ao salvar.
@@ -93,6 +102,8 @@ containers) que não atrapalha e responde ao teclado. A interface está disponí
 
 - Stage, commit e amend, desfazer o último commit, descartar, branches (locais e remotas), stash, histórico paginado
   com diffs somente leitura, pull, push, sincronizar e publicar branch.
+- Uma aba de gráfico do git com raias, refs e detalhes do commit, além de checkout, criar branch aqui, cherry-pick e
+  revert.
 - Clonar repositório com progresso e cancelamento, abrindo direto num workspace novo.
 
 ![A view de Git com alterações em stage, um diff lado a lado e o histórico](docs/images/git.png)
@@ -121,6 +132,14 @@ containers) que não atrapalha e responde ao teclado. A interface está disponí
   cursores, divisão do editor e tamanhos dos painéis voltam ao reabrir.
 - Tela de boas-vindas com as pastas recentes e "Comece com o Claude": escreva um pedido e o Walph abre a pasta com uma
   sessão já trabalhando nele.
+
+### Acesso remoto
+
+- Um relay que você hospeda (`apps/api`, uma imagem Docker que também serve o app web) e um app web instalável
+  (`apps/web`) que conduz o painel do Claude de cada computador pareado: workspaces, sessões, permissões, prompts,
+  comandos locais, servidores MCP, login da conta e notificações Web Push.
+- Pareamento por QR code, dispositivos revogáveis, tokens guardados como hash no relay e criptografados com o chaveiro
+  do sistema no computador.
 
 ### Paleta de comandos, temas e atalhos
 
@@ -171,12 +190,18 @@ Claude Code são marcas registradas da Anthropic, PBC.
 
 Requisitos: Node.js 24 e [pnpm](https://pnpm.io) (só pnpm; npm e yarn não são suportados).
 
+O repositório é um monorepo pnpm: `apps/desktop` (a IDE), `apps/api` (o relay do acesso remoto), `apps/web` (o app web
+remoto), `packages/shared` (o contrato entre eles) e `packages/ui` (os componentes que o desktop e o app web
+compartilham).
+
 ```bash
 pnpm install      # instala as deps, baixa o binário do Electron e recompila o node-pty
 pnpm dev          # roda o app em modo desenvolvimento (pnpm dev <pasta> abre uma pasta)
-pnpm check        # typecheck + lint + testes unitários, tem que passar sem warnings
+pnpm check        # typecheck + lint + knip + testes unitários, tem que passar sem warnings
 pnpm test:e2e     # compila o app e roda a suíte end-to-end do Playwright
 pnpm dist         # gera o instalador do SO atual em apps/desktop/dist/
+pnpm dev:api      # roda o relay a partir do código (variáveis em docs/remote.md)
+pnpm dev:web      # roda o app web remoto, com proxy para o relay
 ```
 
 > [!TIP]
@@ -189,6 +214,8 @@ O `pnpm dev` usa uma pasta de dados própria (`Walph-dev`), separada do app inst
 
 - [Atalhos de teclado e referência de recursos](docs/shortcuts.md) (em inglês)
 - [Visão geral da arquitetura](docs/architecture.md) (em inglês)
+- [Acesso remoto: publicar o relay, parear e segurança](docs/remote.md) (em inglês)
+- [Changelog](CHANGELOG.md) (em inglês)
 
 ## Contribuindo
 
